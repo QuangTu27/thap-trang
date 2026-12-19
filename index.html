@@ -419,17 +419,17 @@ const EN = new Map(Object.entries({
   'Đường lên trăng': 'The way up',
   'Dọc đường': 'Along the way',
   'Thắp được trăng': 'Moon lit',
-  'Rời mặt đất': 'Off the ground', 'Lên tới màn 2.': 'Reach screen 2.',
+  'Thẳng như tre': 'Straight as bamboo', 'Qua hết Rừng Tre mà không rơi lần nào.': 'Clear the Bamboo Forest without a single fall.',
   'Vào hang': 'Into the cave', 'Tới Hang Đá Vôi.': 'Reach the Limestone Cave.',
   'Khách thăm tháp': 'Tower guest', 'Tới Tháp Cổ.': 'Reach the Ancient Tower.',
   'Trên cả mây': 'Above the clouds', 'Tới Mây Giông.': 'Reach the Storm Clouds.',
   'Chịu lạnh giỏi': 'Good with cold', 'Tới Đỉnh Sương Giá.': 'Reach the Frost Peak.',
   'Gõ cửa cung trăng': 'Knock knock, Moon', 'Tới Cung Trăng.': 'Reach the Moon Palace.',
-  'Vững chân': 'Sure-footed', 'Qua trọn một vùng mà không rơi lần nào.': 'Cross a whole zone without a single fall.',
+  'Vững chân': 'Sure-footed', 'Qua trọn một vùng sau Rừng Tre mà không rơi lần nào.': 'Cross a whole zone past the Bamboo Forest without a single fall.',
   'Rơi thành quen': 'Used to falling', 'Rơi đủ 100 lần. Đau mãi rồi cũng quen.': 'Fall 100 times. You do get used to it.',
   'Rơi xuyên năm màn': 'Five screens down', 'Rơi một mạch qua năm màn.': 'Fall through five screens in one go.',
   'Họ hàng nhà cóc': 'Toad family', 'Nhảy đủ 1000 lần.': 'Jump 1000 times.',
-  'Mảnh trăng đầu tiên': 'First moon shard', 'Nhặt được một mảnh trăng.': 'Pick up a moon shard.',
+  'Trăng tròn lại': 'Moon made whole', 'Nhặt đủ sáu mảnh trăng.': 'Find all six moon shards.',
   'Bạn đường': 'Road friends', 'Trò chuyện với mọi người gặp trên đường.': 'Talk to everyone you meet on the way.',
   'Người thắp trăng': 'Moon lighter', 'Thắp được trăng lần đầu.': 'Light the moon for the first time.',
   'Thức qua đêm thứ hai': 'Up all Second Night', 'Thắp được trăng trong Đêm thứ hai.': 'Light the moon on the Second Night.',
@@ -922,7 +922,7 @@ const EN = new Map(Object.entries({
   'Ba đêm liền': 'Three nights',
   'Leo tháp mỗi ngày ba hôm liên tiếp.': 'Climb the daily tower three days in a row.',
   'Đầu làng': 'Village best',
-  'Đứng đầu bảng tháp mỗi ngày.': 'Top the daily tower board.',
+  'Đứng đầu bảng tháp mỗi ngày, hôm có ít nhất năm người leo.': 'Top the daily tower board on a day with 5+ climbers.',
   'Tháp mỗi ngày': 'Daily tower',
   'Mỗi ngày': 'Daily',
 }));
@@ -2144,10 +2144,10 @@ const AU = (() => {
     setVol(vol.m, vol.s); next = ctx.currentTime + .3;
   }
   function setVol(m, s) { vol = { m, s }; if (!ctx) return; const c = m ** 1.5; mus.gain.value = c * .26; flm.gain.value = c * .21; /* người chơi đã kêu nhạc to hai lần: để mặc định 70% thì nhỏ, vặn 100% mới gần bằng mức cũ */ sfx.gain.value = s; amb.gain.value = s; }
-  function pluck(f, t, v, dst) { // dây gảy Karplus–Strong
-    const k = Math.round(f * 4); let b = plucks.get(k);
-    if (!b) { const sr = ctx.sampleRate, n = Math.floor(sr * 1.7); b = ctx.createBuffer(1, n, sr); const d = b.getChannelData(0), P = Math.max(2, Math.round(sr / f)), q = new Float32Array(P); let pv = 0; for (let i = 0; i < P; i++) { pv = pv * .35 + (Math.random() * 2 - 1) * .65; q[i] = pv; } for (let i = 0, j = 0; i < n; i++) { const a = q[j], c = q[(j + 1) % P]; d[i] = a * Math.min(1, (n - i) / 4000); q[j] = (a + c) * .4985; j = (j + 1) % P; } b.nhanh = f * (P + .5) / sr; plucks.set(k, b); } // vòng dây dài số mẫu nguyên nên lệch cao độ, chỉnh lại bằng tốc độ phát
-    const s = ctx.createBufferSource(), g = ctx.createGain(); s.buffer = b; s.playbackRate.value = b.nhanh; g.gain.value = v; s.connect(g); g.connect(dst || mus); s.start(t); return s;
+  function pluck(f, t, v, dst) { // dây gảy Karplus–Strong; gảy trong ngữ cảnh của dst (lúc thử còn dựng nhạc ra tệp bằng ngữ cảnh riêng)
+    const c = dst ? dst.context : ctx, k = Math.round(f * 4) + '/' + c.sampleRate; let b = plucks.get(k);
+    if (!b) { const sr = c.sampleRate, n = Math.floor(sr * 1.7); b = c.createBuffer(1, n, sr); const d = b.getChannelData(0), P = Math.max(2, Math.round(sr / f)), q = new Float32Array(P); let pv = 0; for (let i = 0; i < P; i++) { pv = pv * .35 + (Math.random() * 2 - 1) * .65; q[i] = pv; } for (let i = 0, j = 0; i < n; i++) { const a = q[j], c = q[(j + 1) % P]; d[i] = a * Math.min(1, (n - i) / 4000); q[j] = (a + c) * .4985; j = (j + 1) % P; } b.nhanh = f * (P + .5) / sr; plucks.set(k, b); } // vòng dây dài số mẫu nguyên nên lệch cao độ, chỉnh lại bằng tốc độ phát
+    const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = b.nhanh; g.gain.value = v; s.connect(g); g.connect(dst || mus); s.start(t); return s;
   }
   function tone(f0, f1, dur, v, type = 'sine', when = 0, dst) { if (!ctx) return; const t = ctx.currentTime + when, o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + dur); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + .006); g.gain.exponentialRampToValueAtTime(.0001, t + dur); o.connect(g); g.connect(dst || sfx); o.start(t); o.stop(t + dur + .02); }
   function noise(f0, f1, dur, v, type = 'lowpass', when = 0) { if (!ctx) return; const t = ctx.currentTime + when, s = ctx.createBufferSource(), F = ctx.createBiquadFilter(), g = ctx.createGain(); s.buffer = noiseBuf; F.type = type; F.frequency.setValueAtTime(f0, t); F.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(F); F.connect(g); g.connect(sfx); s.start(t, Math.random()); s.stop(t + dur + .02); }
@@ -2161,7 +2161,7 @@ const AU = (() => {
   }
   function tick(wind) { // gọi mỗi khung hình
     if (!ctx || zone < 0) return; const t = ctx.currentTime, w = Math.abs(wind);
-    const base = [.012, .008, .014, .05, .04, .012][zone]; ambG.gain.setTargetAtTime(base + w * .16, t, .3); ambF.frequency.setTargetAtTime((zone === 1 ? 160 : 320) + w * 520, t, .3); hiG.gain.setTargetAtTime(zone === 3 ? .035 : zone === 0 ? .003 : 0, t, .5);
+    const base = [.012, .008, .014, .05, .04, .012][zone]; ambG.gain.setTargetAtTime(base + w * .16, t, .3); ambF.frequency.setTargetAtTime((zone === 1 ? 160 : 320) + w * 520, t, .3); hiG.gain.setTargetAtTime(zone === 3 ? .035 : 0, t, .5); /* tiếng xì chỉ còn ở Mây Giông (mưa giông); Rừng Tre và các trò Đêm hội bỏ, người dùng 19/12/2026: "tiếng xì xì từ đầu đến cuối rất khó chịu" */
     if (next < t - 1) next = t + .1;
     while (next < t + .25) { if (zone === 1 && Math.random() < .03) tone(1500 + Math.random() * 900, 700, .09, .05, 'sine', Math.max(0, next - t)); dcBuoc(zone, bnd, Math.max(t + .004, next)); next += DANCA[zone].u; } // hang đá có tiếng nước nhỏ giọt
   }
@@ -2193,7 +2193,7 @@ const AU = (() => {
     thunder() { noise(240, 40, 2.6, .5); noise(1800, 120, .5, .16, 'lowpass', .03); },
     /* ---- Phim mở đầu: nhạc nằm ở score.js, ở đây chỉ có tiếng động ---- */
     kit() { return ctx && { ctx, film: flm, noise: noiseBuf, pluck }; },
-    hush(v) { if (!ctx) return; zone = -1; if (v) DC.pos.fill(0); padOff(); const t = ctx.currentTime; hiG.gain.setTargetAtTime(v ? .003 : 0, t, .5); ambF.frequency.setTargetAtTime(320, t, .3); ambG.gain.setTargetAtTime(.01, t, .5); }, // ngừng nhạc nền của vùng; v: có tiếng đêm
+    hush(v) { if (!ctx) return; zone = -1; if (v) DC.pos.fill(0); padOff(); const t = ctx.currentTime; hiG.gain.setTargetAtTime(0, t, .5); ambG.gain.setTargetAtTime(0, t, .5); }, // ngừng nhạc nền của vùng (v: vào phim, hát lại các bài từ đầu). Phim và màn hình chính không còn tiếng gió, tiếng xì nền: người dùng 19/12/2026 "có tiếng xì xì từ đầu đến cuối rất khó chịu … giống như là bạn đang muốn làm tiếng của ban đêm, nhưng ko dễ nghe chút nào"
     film(id) {
       if (id === 'door') { noise(520, 110, .14, .16); tone(150, 74, .13, .14); }
       else if (id === 'thump') { noise(700, 140, .07, .1); tone(196, 118, .12, .12, 'triangle'); } // chày nện cối
@@ -2219,7 +2219,7 @@ const SCORE = {
     ['tranh', 0, 18, 'D4 A4 D5 F#5 A5 F#5 D5 A4 | B3 F#4 B4 D5 F#5 D5 B4 F#4 | G3 D4 G4 B4 A3 E4 A4 E5', .36],
     ['day', 0, 18, 'D3+A3+F#4:8 | B2+F#3+D4:8 | G2+D3+B3:4 A2+E3+A3:4', .5],
     ['tram', 0, 18, 'D2:3 D2 A2:2 D2:2 | B1:3 B1 F#2:2 B1:2 | G2:2 G2:2 A2:2 A2:2', .55],
-    ['trong', 0, 9, 'T.d.d...T.d.d.c.|T.d.T.d.T.d.d.cc|T.d.d...T.d.T.S.', .5],
+    ['trong', 144, 9, 'T.d.T.d.T.d.d.cc|T.d.d...T.d.T.S.', [.36, .5]], // 19/12/2026 người dùng: "những nốt đầu tiên … hơi chói và giật mình": trống vào từ ô thứ hai, không đánh trống cái ngay khung đầu
   ],
   ban: [ // người về hết dần, các bè cũng thưa dần
     ['sao', 0, 9, 'D5:2 F#5:2 E5:2 D5:2 F#5:2 E5 D5 A4:2 A4:2 | D5:2 D5:2 A4:2 A4:2 D5:2 A4:2 D5:2 B4 A4 | G4:2 G4:14', [.44, .24]],
@@ -2308,10 +2308,11 @@ const SC = { ev: [], i: 0, t0: null, bus: null, wet: null, ctx: null, cache: {} 
 function scCut(s) { // tắt dần đường tiếng đang chơi
   const b = SC.bus, K = AU.kit(); SC.bus = null; SC.ev = []; if (!b || !K) return; const t = K.ctx.currentTime; for (const x of [b.g, b.wet]) x.gain.setTargetAtTime(0, t, s); setTimeout(() => { b.g.disconnect(); b.wet.disconnect(); }, s * 6000 + 200);
 }
-function scStart(id, cut) { // cut: đang nhảy cảnh, cắt nhanh tiếng cũ; hết cảnh tự nhiên thì để nó ngân nốt
+function scStart(id, cut, vao) { // cut: đang nhảy cảnh, cắt nhanh tiếng cũ; hết cảnh tự nhiên thì để nó ngân nốt · vao: cảnh đầu của phim, nhạc vào từ từ
   const K = AU.kit(); if (!K) return; const c = K.ctx;
   if (SC.ctx !== c) { SC.ctx = c; const L = Math.floor(c.sampleRate * 1.7), ir = c.createBuffer(2, L, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < L; i++) { y = y * .62 + (Math.random() * 2 - 1) * .38; d[i] = y * (1 - i / L) ** 3.2; } } SC.wet = c.createConvolver(); SC.wet.buffer = ir; SC.wet.connect(K.film); } // tiếng vang của khoảng sân rộng
   if (SC.bus) scCut(cut ? .07 : .9); const g = c.createGain(), dry = c.createGain(), wet = c.createGain(), soft = c.createBiquadFilter(); g.connect(K.film); dry.connect(g); wet.gain.value = .3; wet.connect(SC.wet); soft.type = 'lowpass'; soft.frequency.value = 4800; soft.Q.value = .3; soft.connect(dry); soft.connect(wet);
+  if (vao) { const t = c.currentTime; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(1, t + 2.2); soft.frequency.setValueAtTime(2400, t); soft.frequency.exponentialRampToValueAtTime(4800, t + 3.5); } /* 19/12/2026 người dùng: "những nốt đầu tiên của nhạc trong video mở đầu đang hơi chói và giật mình": nhạc lên dần trong hai giây, tiếng cao mở dần */
   SC.bus = { g, dry, wet, soft }; SC.ev = SC.cache[id] || (SC.cache[id] = scEvents(SCORE[id])); SC.i = 0; SC.t0 = null;
 }
 function scTick(t) { // hẹn trước các nốt sắp tới; neo vào đồng hồ âm thanh để nhịp không run theo khung hình
@@ -2375,6 +2376,72 @@ function dcBuoc(z, b, t) { // chơi một móc kép ở thời điểm t
   const m = hat && B.mel.get(i); if (!m) return; const [n, d] = m, g = (p % 4 ? .92 : 1) * r();
   if (k !== 'tranh') BAND.sao(K, b, t, [n], d * u, (k === 'hai' ? .28 : .32) * g);
   if (k !== 'sao') { BAND.tranh(K, b, t, [n], d * u, (k === 'hai' ? .2 : .36) * g); if (d > 3 && k === 'tranh') for (let q = 2; q < d - 1; q += 2) BAND.tranh(K, b, t + q * u, [n], u, .15 * g); } // nốt dài thì vê nhẹ cho tiếng đàn khỏi tắt
+}
+
+/* ===== Nhạc chủ đề ở màn hình chính: nhạc riêng của game, bài "Đêm hội" =====
+   Người dùng ngày 19/12/2026: "thêm nhạc nền chỗ màn hình menu chính. ĐÂY SẼ LÀ NHẠC signature của game luôn". Soạn ba bản để nghe thử (A Trăng lên, B Đêm hội, C Thắp trăng),
+   người dùng chốt: "Bản B, đảm bảo volume nhỏ nhẹ, ko bị chói hoặc giật mình". Nên: vào nhạc rất chậm, ô đầu chưa có trống, cả bài nhỏ hơn nhạc phim, gọt bớt tiếng cao (busNCD), tiếng cắc gõ khẽ.
+   Giai điệu tự soạn theo thang ngũ cung (không chép bài có sẵn), chơi bằng dàn nhạc của phim mở đầu (BAND trong score.js). Giọng Sol, 104 nhịp/phút.
+   Đàn tranh hát câu nhạc vòng một, sáo trúc hát lại ở vòng hai, trống múa lân gõ khẽ; hai ô mở đầu chỉ chơi lần đầu, sau đó 32 ô thân bài (74 giây) lặp mãi.
+   hop: hợp âm từng ô (C.D: nửa đầu ô C, nửa sau D). kem: phần đệm theo từng đoạn ô nhịp [tu, den) tính từ đầu thân bài (ô mở đầu số âm); đoạn nào đứng trước thì được dùng trước.
+   be: các bè giai điệu [nhạc cụ, ô bắt đầu, nốt, độ to]. Nốt 'A4:2' là 2 móc kép, 16 móc kép là một ô nhịp 4/4; - là nghỉ, + là nốt chồng, | ngăn ô. */
+const MEL_NCD = 'D5:2 E5:2 G5:3 E5:1 D5:2 B4:2 D5:4 | E5:2 G5:2 A5:4 G5:2 E5:2 D5:4 | E5:2 D5:2 B4:2 A4:2 B4:2 D5:2 E5:4 | D5:6 B4:2 A4:8 | D5:2 E5:2 G5:3 E5:1 D5:2 B4:2 D5:4 | E5:2 G5:2 A5:3 B5:1 A5:2 G5:2 E5:4 | D5:2 E5:2 G5:2 A5:2 B5:2 A5:2 G5:2 E5:2 | G5:10 -:6 | '
+  + 'G5:4 E5:2 G5:2 A5:4 G5:4 | E5:2 D5:2 B4:4 D5:8 | E5:2 G5:2 A5:2 B5:2 A5:2 G5:2 E5:2 G5:2 | A5:8 D5:4 E5:4 | G5:4 E5:2 G5:2 A5:4 B5:4 | D6:4 B5:2 A5:2 G5:4 E5:4 | E5:2 G5:2 A5:2 G5:2 E5:2 D5:2 B4:2 D5:2 | G5:10 -:6';
+const NCD_BAI = { bpm: 104, mo: 2, hop: 'G G | G Em C D | G Em C.D G | C G Am D | C Em Am.D G | G Em C D | G Em C.D G | C G Am D | C Em Am.D G',
+  kem: [{ tu: -2, den: -1, day: .16, tram: 'tron', rai: 'nay', vr: .12 }, /* ô đầu: chỉ dây và đàn tranh rải, chưa có trống */ { tu: -1, den: 0, day: .18, tram: 'nhun', rai: 'nay', vr: .14, trong: '........T.d.d.d.', vtr: .13 }, // trống vào khẽ ở nửa sau ô thứ hai
+    { tu: 15, den: 16, day: .2, tram: 'nhun', rai: 'nay', vr: .15, trong: 'T.d.T.d.T.d.d.cc', vtr: .19 }, { tu: 31, den: 32, day: .22, tram: 'nhun', rai: 'nay', vr: .15, trong: 'T.d.T.d.T.d.d.cc', vtr: .21 },
+    { tu: 16, den: 17, day: .22, tram: 'nhun', rai: 'nay', vr: .15, trong: '....d...T.d.T.c.', vtr: .2 }, // sáo vào vòng hai: phách đầu không đánh trống cái cho khỏi giật mình
+    { tu: 0, den: 16, day: .2, tram: 'nhun', rai: 'nay', vr: .15, trong: 'T.d.d...T.d.d.c.', vtr: .17 }, { tu: 16, den: 32, day: .22, tram: 'nhun', rai: 'nay', vr: .15, trong: 'T.d.d...T.d.T.c.', vtr: .2 }],
+  be: [['tranh', 0, MEL_NCD, .3], ['sao', 16, MEL_NCD, .36]] }; // không đánh chuông lúc sang vòng hai: chuông, sáo, trống cùng vào làm tiếng to vọt lên
+const TO_NCD = .65; // độ to chung: người dùng muốn "volume nhỏ nhẹ", nhỏ hơn nhạc phim chừng 7 dB (đo ở mục Nhạc chủ đề trong LAM-TIEP)
+const HOP_NCD = { C: [0, 4, 7], D: [2, 6, 9], G: [7, 11, 2], Am: [9, 0, 4], Em: [4, 7, 11] }; // gốc, bậc ba, bậc năm (tính từ Đô)
+const RAI_NCD = { nay: [[0, 0], [2, 2], [3, 3], [4, 4], [6, 2], [8, 1], [10, 2], [11, 3], [12, 4], [14, 2]] }; // đàn tranh rải: [móc kép, nốt thứ mấy của hợp âm]
+const TRAM_NCD = { tron: [[0, 0, 16]], nhun: [[0, 0, 6], [6, 0, 2], [8, 1, 6], [14, 1, 2]] }; // bè trầm: [móc kép, gốc hay bậc năm, dài]
+function voiNCD(ten) { // xếp nốt cho một hợp âm: bè trầm, dàn dây, sáu nốt rải của đàn tranh
+  const [r, ba, nam] = HOP_NCD[ten], tren = (x, a) => a + (((x - a) % 12) + 12) % 12, g3 = 48 + r - (r >= 9 ? 12 : 0), g4 = g3 + 12, n2 = tren(nam, 36 + r);
+  return { tram: [36 + r, n2 > 47 ? n2 - 12 : n2], pad: [g3, tren(nam, g3), tren(ba, g4)], V: [g3, tren(nam, g3), g4, tren(ba, g4), tren(nam, g4), g4 + 12] };
+}
+function nhacNCD(s) { // chuỗi nốt thành [móc kép, nốt, dài]
+  const out = []; let p = 0; for (const x of s.split(/\s+/)) { if (!x || x === '|') continue; const [n, d] = x.split(':'), L = +d || 1; if (n !== '-') out.push([p, n.split('+').map(midi), L]); p += L; } return out;
+}
+function baiNCD() { // đổi bài thành hai danh sách nốt [giây, nhạc cụ, nốt, số giây, độ to]: mở đầu và thân bài
+  const B = NCD_BAI; if (B.ev) return B.ev; const u = 60 / B.bpm / 4, hop = B.hop.split(/\s+/).filter(x => x && x !== '|'), ev = [];
+  const hopO = (o, s) => { const h = hop[o].split('.'); return h[s < 8 || h.length < 2 ? 0 : 1]; };
+  for (let o = 0; o < hop.length; o++) {
+    const k = B.kem.find(k => o - B.mo >= k.tu && o - B.mo < k.den); if (!k) continue; const t0 = o * 16, ve = s => voiNCD(hopO(o, s));
+    if (k.day) { const H = hop[o].split('.'); H.forEach((h, j) => ev.push([t0 + j * 16 / H.length, 'day', voiNCD(h).pad, 16 / H.length, k.day])); }
+    if (k.tram) for (const [s, i, d] of TRAM_NCD[k.tram]) ev.push([t0 + s, 'tram', [ve(s).tram[i]], d * .95, .45 * (s ? .85 : 1)]);
+    if (k.rai) for (const [s, i] of RAI_NCD[k.rai]) ev.push([t0 + s, 'tranh', [ve(s).V[i]], 2, k.vr * (s % 8 ? .82 : 1)]);
+    if (k.trong) for (let s = 0; s < 16; s++) { const c = k.trong[s]; if (c !== '.') ev.push([t0 + s, 'trong', c, 1, k.vtr * (c === 'c' ? .6 : 1)]); } // tiếng cắc gõ khẽ cho khỏi chói
+  }
+  for (const [ins, o0, s, v] of B.be) for (const [p, n, d] of nhacNCD(s)) {
+    const t = (B.mo + o0) * 16 + p; ev.push([t, ins, n, d, v * (p % 4 ? .9 : 1)]);
+    if (ins === 'tranh' && d > 5) for (let q = 4; q < d - 1; q += 4) ev.push([t + q, 'tranh', n, 2, v * .4]); // nốt dài thì vê nhẹ cho tiếng đàn khỏi tắt
+  }
+  ev.sort((a, b) => a[0] - b[0]); const m = B.mo * 16, doi = e => [e[0] * u, e[1], e[2], e[3] * u, e[4]];
+  return B.ev = { mo: ev.filter(e => e[0] < m).map(doi), than: ev.filter(e => e[0] >= m).map(e => doi([e[0] - m, ...e.slice(1)])), dMo: m * u, dThan: (hop.length - B.mo) * 16 * u };
+}
+
+/* ---- Chơi ở màn hình chính ---- */
+const NCD = { bus: null, t0: 0, lan: -1, i: 0 }; // bus: đường tiếng đang chơi · t0: lúc bắt đầu · lan: đang ở vòng thân bài thứ mấy (-1: ô mở đầu) · i: nốt kế tiếp
+function busNCD(c, ra) { // đường tiếng riêng: tiếng khô và tiếng vang của khoảng sân rộng, cùng đi qua g để tắt dần cả hai
+  const L = Math.floor(c.sampleRate * 1.9), ir = c.createBuffer(2, L, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const d = ir.getChannelData(ch); let y = 0; for (let i = 0; i < L; i++) { y = y * .62 + (Math.random() * 2 - 1) * .38; d[i] = y * (1 - i / L) ** 3; } }
+  const g = c.createGain(), loc = c.createBiquadFilter(), dry = c.createGain(), wet = c.createGain(), soft = c.createBiquadFilter(), vang = c.createConvolver(); vang.buffer = ir; vang.connect(g); loc.type = 'lowpass'; loc.frequency.value = 4200; loc.Q.value = .4; g.connect(loc); loc.connect(ra); /* lọc tiếng cao cho cả bài (sáo, trống đi thẳng vào dry, không qua soft) */ dry.connect(g); wet.gain.value = .32; wet.connect(vang);
+  soft.type = 'lowpass'; soft.frequency.value = 3600; /* gọt tiếng cao hơn nhạc phim (4800) cho êm */ soft.Q.value = .3; soft.connect(dry); soft.connect(wet); return { g, dry, wet, soft };
+}
+function ncdBuoc() { // gọi mỗi khung khi đang ở màn hình chính: hẹn trước các nốt trong 0,3 giây tới
+  const K = AU.kit(); if (!K || K.ctx.state !== 'running') return; const c = K.ctx, now = c.currentTime, B = baiNCD();
+  if (!NCD.bus) { AU.hush(0); NCD.bus = busNCD(c, K.film); NCD.bus.g.gain.setValueAtTime(0, now); NCD.bus.g.gain.linearRampToValueAtTime(TO_NCD, now + 5); /* vào nhạc chậm năm giây cho khỏi giật mình */ NCD.t0 = now + .2; NCD.lan = -1; NCD.i = 0; } // tắt nhạc vùng còn ngân, bắt đầu từ ô mở đầu
+  if (NCD.lan >= 0 && now > NCD.t0 + B.dMo + (NCD.lan + 1) * B.dThan + 1) { NCD.lan = Math.floor((now - NCD.t0 - B.dMo) / B.dThan); NCD.i = 0; } // máy ngủ một lúc rồi chạy lại: nhảy tới vòng đang phải chơi
+  for (let n = 0; n < 400; n++) {
+    const L = NCD.lan < 0 ? B.mo : B.than, goc = NCD.lan < 0 ? NCD.t0 : NCD.t0 + B.dMo + NCD.lan * B.dThan;
+    if (NCD.i >= L.length) { NCD.lan++; NCD.i = 0; continue; }
+    const [t, ins, nn, d, v] = L[NCD.i], T = goc + t; if (T > now + .3) break; NCD.i++; if (T < now - .05) continue; // nốt đã lỡ thì bỏ
+    BAND[ins](K, NCD.bus, Math.max(now + .004, T), nn, d, v * (.93 + Math.random() * .14));
+  }
+}
+function ncdTat(s = .7) { // rời màn hình chính: tắt dần
+  const b = NCD.bus, K = AU.kit(); NCD.bus = null; if (!b || !K) return; const t = K.ctx.currentTime; b.g.gain.cancelScheduledValues(t); b.g.gain.setValueAtTime(b.g.gain.value, t); b.g.gain.setTargetAtTime(0, t, s); setTimeout(() => b.g.disconnect(), s * 8000 + 400);
 }
 
 /* ===== Xu, vật phẩm, bổ trợ, túi đồ và cửa hàng ===== */
@@ -3017,7 +3084,7 @@ function runStep() { // sau bước vật lý và nhặt đồ
   fireStep(); crumbStep(); toastStep(); if (stats.t % SAMP === 0 && !trk.bad) trkAdd(P.x, P.y); if (stats.t % 1800 === 0) trkSave(); ghStep();
 }
 function runZone(z) { // vừa đặt chân tới một vùng
-  run.gap = ''; if (z > 0 && run.sp[z] === undefined) { if (run.zf === stats.f) give('chan'); run.zf = stats.f; run.sp[z] = stats.t; const b = store.bests[run.m], q = b && b.sp && b.sp[z]; if (q) { const d = stats.t - q; run.gap = Math.abs(d) < 60 ? 'Ngang kỷ lục' : tf(d < 0 ? 'Nhanh hơn kỷ lục {0}' : 'Chậm hơn kỷ lục {0}', fmtT(Math.abs(d))); } }
+  run.gap = ''; if (z > 0 && run.sp[z] === undefined) { if (run.zf === stats.f) give(z === 1 ? 'tre' : 'chan'); /* qua vùng trước mà không rơi: Rừng Tre là huy hiệu riêng, các vùng sau mới tính Vững chân */ run.zf = stats.f; run.sp[z] = stats.t; const b = store.bests[run.m], q = b && b.sp && b.sp[z]; if (q) { const d = stats.t - q; run.gap = Math.abs(d) < 60 ? 'Ngang kỷ lục' : tf(d < 0 ? 'Nhanh hơn kỷ lục {0}' : 'Chậm hơn kỷ lục {0}', fmtT(Math.abs(d))); } }
   if (z > store.far) { const a = lampsLit(); store.far = z; if (lampsLit() > a) tellUse('d', tf('Tới vùng mới nên cây đa ở màn hình chính sáng thêm hai đèn: {0} trên 10.', lampsLit())); hhCheck(); persist(); }
 }
 function runWin() {
@@ -3637,15 +3704,17 @@ const BI = {
 /* ---- Mười tám huy hiệu: [mã, tên, cách được, xu thưởng, số cần đủ] ----
    Hàng 1: đường lên trăng · hàng 2: dọc đường · hàng 3: thắp được trăng, và hai chiếc của tháp mỗi ngày. Thêm huy hiệu: thêm dòng ở đây, hình ở BI, màu bánh ở CAKE, điều kiện ở BWHEN (hoặc gọi give() đúng lúc) */
 const BADGE = [
-  ['tre', 'Rời mặt đất', 'Lên tới màn 2.', 5], ['hang', 'Vào hang', 'Tới Hang Đá Vôi.', 10], ['thap', 'Khách thăm tháp', 'Tới Tháp Cổ.', 15], ['may', 'Trên cả mây', 'Tới Mây Giông.', 20], ['bang', 'Chịu lạnh giỏi', 'Tới Đỉnh Sương Giá.', 25], ['cung', 'Gõ cửa cung trăng', 'Tới Cung Trăng.', 30],
-  ['chan', 'Vững chân', 'Qua trọn một vùng mà không rơi lần nào.', 15], ['quen', 'Rơi thành quen', 'Rơi đủ 100 lần. Đau mãi rồi cũng quen.', 20, 100], ['nam', 'Rơi xuyên năm màn', 'Rơi một mạch qua năm màn.', 15], ['coc', 'Họ hàng nhà cóc', 'Nhảy đủ 1000 lần.', 20, 1000], ['manh', 'Mảnh trăng đầu tiên', 'Nhặt được một mảnh trăng.', 10], ['ban', 'Bạn đường', 'Trò chuyện với mọi người gặp trên đường.', 15, 6],
+  ['tre', 'Thẳng như tre', 'Qua hết Rừng Tre mà không rơi lần nào.', 15], ['hang', 'Vào hang', 'Tới Hang Đá Vôi.', 10], ['thap', 'Khách thăm tháp', 'Tới Tháp Cổ.', 15], ['may', 'Trên cả mây', 'Tới Mây Giông.', 20], ['bang', 'Chịu lạnh giỏi', 'Tới Đỉnh Sương Giá.', 25], ['cung', 'Gõ cửa cung trăng', 'Tới Cung Trăng.', 30],
+  ['chan', 'Vững chân', 'Qua trọn một vùng sau Rừng Tre mà không rơi lần nào.', 15], ['quen', 'Rơi thành quen', 'Rơi đủ 100 lần. Đau mãi rồi cũng quen.', 20, 100], ['nam', 'Rơi xuyên năm màn', 'Rơi một mạch qua năm màn.', 15], ['coc', 'Họ hàng nhà cóc', 'Nhảy đủ 1000 lần.', 20, 1000], ['manh', 'Trăng tròn lại', 'Nhặt đủ sáu mảnh trăng.', 40, 6], ['ban', 'Bạn đường', 'Trò chuyện với mọi người gặp trên đường.', 15, 6],
   ['trang', 'Người thắp trăng', 'Thắp được trăng lần đầu.', 50], ['dem2', 'Thức qua đêm thứ hai', 'Thắp được trăng trong Đêm thứ hai.', 50], ['khong', 'Tay không', 'Thắp được trăng mà không dùng bổ trợ nào trong túi.', 60], ['nhe', 'Nhẹ gót', 'Thắp được trăng mà rơi không quá 10 lần.', 60],
-  ['ba', 'Ba đêm liền', 'Leo tháp mỗi ngày ba hôm liên tiếp.', 20], ['dau', 'Đầu làng', 'Đứng đầu bảng tháp mỗi ngày.', 40],
+  ['ba', 'Ba đêm liền', 'Leo tháp mỗi ngày ba hôm liên tiếp.', 20], ['dau', 'Đầu làng', 'Đứng đầu bảng tháp mỗi ngày, hôm có ít nhất năm người leo.', 40],
 ], BROW = [['Đường lên trăng', 0, 6], ['Dọc đường', 6, 12], ['Thắp được trăng', 12, 16], ['Tháp mỗi ngày', 16, 18]], BFOLK = ['coc', 'doi', 'oc', 'hac', 'tho', 'cuoi'];
 const badgeOf = id => BADGE.find(b => b[0] === id), hhN = () => BADGE.filter(b => store.hh[b[0]]).length, metN = () => BFOLK.filter((_, i) => store.met >> i & 1).length, topAll = () => Math.max(0, ...MODES.map(m => store.tops[m] || 0));
-const BCOUNT = { quen: () => store.sum.f, coc: () => store.sum.j, ban: metN }; // huy hiệu có thanh đếm
-const BWHEN = { // điều kiện tính được từ bản lưu; 'chan', 'nam', 'khong', 'ba', 'dau' chỉ biết ngay lúc xảy ra nên gọi give() tại chỗ
-  tre: () => topAll() >= 20, hang: () => store.far > 0, thap: () => store.far > 1, may: () => store.far > 2, bang: () => store.far > 3, cung: () => store.far > 4, quen: () => store.sum.f >= 100, coc: () => store.sum.j >= 1000, manh: () => store.sh > 0, ban: () => metN() === BFOLK.length,
+const BCOUNT = { quen: () => store.sum.f, coc: () => store.sum.j, manh: shardN, ban: metN }; // huy hiệu có thanh đếm
+/* 19/12/2026 người dùng: "một vài huy hiệu hơi dễ có, ví dụ nhặt được 1 mảnh trăng cũng có huy hiệu mà trong khi mảnh trăng đó ở ngay đầu game. điều này làm mất cái sự giá trị của các huy hiệu".
+   Nên đổi: 'tre' từ "lên tới màn 2" (20 mét) thành qua hết Rừng Tre không rơi; 'manh' từ một mảnh (mảnh đầu nằm ngay màn 1) thành đủ sáu mảnh; 'chan' không tính Rừng Tre nữa; 'dau' cần ít nhất năm người leo hôm đó. Ai đã có huy hiệu theo điều kiện cũ thì vẫn giữ. */
+const BWHEN = { // điều kiện tính được từ bản lưu; 'tre', 'chan', 'nam', 'khong', 'ba', 'dau' chỉ biết ngay lúc xảy ra nên gọi give() tại chỗ
+  hang: () => store.far > 0, thap: () => store.far > 1, may: () => store.far > 2, bang: () => store.far > 3, cung: () => store.far > 4, quen: () => store.sum.f >= 100, coc: () => store.sum.j >= 1000, manh: () => shardN() === 6, ban: () => metN() === BFOLK.length,
   trang: () => store.won > 0, dem2: () => store.wins.dem2 > 0, nhe: () => MODES.some(m => store.bests[m] && store.bests[m].f <= 10),
 };
 const HH_NGAY = ['ba', 'dau']; // hai huy hiệu riêng của tháp mỗi ngày
@@ -4108,6 +4177,7 @@ const veil = (x, y, w, h) => { const X = mx(P.x + 7), Y = my(P.y + 11 - (world.N
 function mPads() {
   const { w, h } = M.arr, y = Math.round(M.cy - h / 2), r = M.r; g.globalAlpha = veil(M.ax, y, w * 2 + 4, h);
   for (const [k, x] of [['l', M.ax], ['r', M.ax + w + 4]]) { const dn = touch[k], yy = M.cy + sink(h, dn); g.drawImage(plate(w, h, 12, 'pad', dn), x, y); tri(k === 'l' ? x + (w >> 1) - 6 : x + (w >> 1) + 5, yy, 11, k, dn ? '#ffd877' : WHITE); }
+  if (TRO.on && TRO.G.khongNhay) { g.globalAlpha = 1; return; } /* trò không dùng nút nhảy (Hứng bánh theo làn) thì không vẽ nút */
   const dn = touch.j, t = sink(99, dn), X = M.jx - r, Y = M.cy - r; g.globalAlpha = veil(X, Y, r * 2, r * 2); g.drawImage(plate(r * 2, r * 2, r, 'red', dn), X, Y); tri(M.jx, Y + r - 17 + t, 10, 'u', dn ? '#ffd877' : WHITE); g.fillRect(M.jx - 3, Y + r - 7 + t, 7, 6); drawText(g, 'Nhảy', M.jx, Y + r + 7 + t, WHITE, .5); g.globalAlpha = 1;
   if (opt.gauge && P.st === 'charge') { const c = P.charge / PHY.charge, n = 26; for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + i / n * 6.2832; g.fillStyle = i / n < c ? (c > .97 ? '#ffffff' : c > .66 ? '#ff7a4a' : '#ffd25e') : 'rgba(18,11,30,.7)'; g.fillRect(Math.round(M.jx + Math.cos(a) * (r + 5)) - 1, Math.round(M.cy + Math.sin(a) * (r + 5)) - 1, 3, 3); } }
 }
@@ -4606,7 +4676,7 @@ Object.assign(SHOTS, {
 
 /* ---- Chạy phim ---- */
 const filmLeft = i => film.list.slice(i).reduce((s, k) => s + SHOTS[k].n, 0);
-function shotIn(i, dip) { const F = film; F.i = i; F.t = 0; F.dip = dip || 0; F.parts = []; intro = filmLeft(i); scStart(F.list[i], dip); SHOTS[F.list[i]].init(F); }
+function shotIn(i, dip) { const F = film; F.i = i; F.t = 0; F.dip = dip || 0; F.parts = []; intro = filmLeft(i); scStart(F.list[i], dip, !i); SHOTS[F.list[i]].init(F); }
 function filmStart() { AU.hush(1); film.list = nightTwo() ? ['xua2', 'may', 'lang2', 'di2'] : ['xua', 'ban', 'tat', 'roi', 'lang', 'di']; film.v = {}; filmFit(); shotIn(0); }
 function filmStep() { const F = film; let S = SHOTS[F.list[F.i]]; if (F.t >= S.n && F.i < F.list.length - 1) { const k = intro; shotIn(F.i + 1); intro = k; S = SHOTS[F.list[F.i]]; } F.t++; if (F.dip > 0) F.dip--; S.step(F.t, F); scTick(F.t); for (const p of F.parts) { p.x += p.vx; p.y += p.vy; p.vy += p.g; p.l--; } F.parts = F.parts.filter(p => p.l > 0); }
 const filmSkip = () => { if (intro > 30) { intro = 30; scCut(.12); } }, filmNext = () => { if (intro <= 30) return; if (film.i >= film.list.length - 1) filmSkip(); else { shotIn(film.i + 1, 12); AU.move(); } };
@@ -4732,7 +4802,7 @@ const theMan = A => [tf('Màn {0} đến {1}', A.from + 1, A.from + NMAN), ...(A
 const lienNoi = () => { const n = demLien(), r = ngayRoi(); return r ? [n > 1 ? tf('Đã leo {0} đêm liền.', n) : 'Đã thắp đêm nay.', 'Đêm mai có tháp mới.'] : n ? [n > 1 ? tf('Đã leo {0} đêm liền.', n) : 'Đêm qua bạn đã leo.', tf('Leo đêm nay là được {0}.', n + 1)] : ['Leo mỗi đêm để giữ dãy đèn sáng.']; };
 const coBang = () => board.can !== false && board.st !== 'none' && (supaOn() ? !sp.chua : !!(window.claude && window.claude.use)); // chủ trang chưa mở bảng thì chỉ hiện kết quả của mình, không mời ghi tên
 function ngayHang() { if (!opt.bxh || board.st !== 'ok') return null; const L = boardList('ngay'), k = L.findIndex(r => r.id === board.id); return k < 0 ? null : [k + 1, L.length]; }
-function ngayDau() { if (store.hh.dau || !board.live || ngayRoi() === false) return; const q = ngayHang(); if (q && q[0] === 1 && q[1] > 1) { give('dau', true); if (NG.het) NG.het.hh++; persist(); } } // đứng đầu khi có ít nhất hai người
+function ngayDau() { if (store.hh.dau || !board.live || ngayRoi() === false) return; const q = ngayHang(); if (q && q[0] === 1 && q[1] >= 5) { give('dau', true); if (NG.het) NG.het.hh++; persist(); } } // đứng đầu khi hôm đó có ít nhất năm người leo (người dùng 19/12/2026: huy hiệu dễ có thì mất giá trị)
 function nhanhNhat(x, y, w, n) { // tiêu đề và danh sách, hoặc kết quả của mình nếu không có bảng
   const co = coBang(), L = co && board.st === 'ok' ? boardList('ngay').length : 0, q = store.hoi.kq; drawText(g, 'Nhanh nhất hôm nay', x, y, WHITE); if (L) { const s = tf('{0} người', L); if (textPixels(s).w + textPixels('Nhanh nhất hôm nay').w + 8 <= w) drawText(g, s, x + w, y, WHITE, 1); }
   if (co) boardBody(x + 1, y + 19, w - 5, n); else { const toi = q && q.d === homNay(); wrapEven(toi ? tf('Bạn: {0}', fmtT(q.t)) : 'Đêm nay bạn chưa leo.', w).forEach((l, i) => drawText(g, l, x, y + 19 + i * 15, WHITE)); }
@@ -5164,6 +5234,15 @@ function buocTro(p, inp, R, gio = 0, bien = [0, VW]) {
   }
   if (p.y < p.peak) p.peak = p.y;
 }
+/* Tự nhảy tới đích (Lân nhảy cọc, cách "Nhịp trống" người dùng chốt ngày 19/12/2026): bấm là nhảy, chắc chắn đáp trúng.
+   Bay theo đường cong từ chỗ đứng tới chỗ của đích ở từng khung (đích đang di chuyển thì đuổi theo). */
+function nhayToi(p, dich, T, h, suc = .5) { p.toi = { x0: p.x, y0: p.y, f: 0, T, h, dich }; p.st = 'air'; p.tren = null; p.peak = p.y; p.ev.push(['jump', suc]); } // dich(): [x, y] của người lúc đáp
+function bayToi(p) { // một khung bay; tới nơi thì trả về true
+  const o = p.toi, s = ++o.f / o.T, [x1, y1] = o.dich(), cao = o.h + Math.max(0, o.y0 - y1) / 2, x = o.x0 + (x1 - o.x0) * s, y = o.y0 + (y1 - o.y0) * s - 4 * cao * s * (1 - s);
+  p.vx = x - p.x; p.vy = y - p.y; if (p.vx) p.face = Math.sign(p.vx); p.x = x; p.y = y; if (y < p.peak) p.peak = y;
+  if (o.f < o.T) return false; p.toi = null; p.vx = p.vy = 0; p.st = 'ground'; p.ev.push(['land', 30]); return true;
+}
+
 function datTro(p, b) { const fall = p.y - p.peak; p.vy = 0; p.vx = 0; p.tren = b; if (fall > PHY.splat && TRO.G && TRO.G.dau) { p.st = 'splat'; p.splatT = 0; p.ev.push(['splat', fall]); } else { p.st = 'ground'; p.ev.push(['land', fall]); } }
 
 /* ---- Hình nhỏ vẽ theo lưới chữ (như Ý 8). k viền, W trắng, R đỏ, O cam, y vàng nhạt, Y vàng, B xanh, n nâu ---- */
@@ -5345,10 +5424,11 @@ const denVangT = () => CT.dv || (CT.dv = (() => { const L = denLon(), c = mk(L.w
 
 /* ===== Đố đèn (Ý 8, người dùng chọn cách A ngày 19/12/2026) =====
    Ba đèn treo ngang hàng trên ba chiếc chiếu đỏ. Đứng dưới đèn nào thì nhảy thẳng lên chạm đèn ấy: đường lên mỗi đèn không đi qua đèn khác.
-   Mười câu đố dân gian (không rõ tác giả), mỗi câu chọn một lần. Lời giải đổi chỗ sau mỗi câu. Mỗi câu một nén nhang, nhang tàn là mất câu. */
+   Mười câu đố dân gian (không rõ tác giả), mỗi câu chọn một lần. Lời giải đổi chỗ sau mỗi câu. Mỗi câu một nén nhang, nhang tàn là mất câu.
+   Mỗi ngày một bộ mười câu (boDD, theo ngày giờ Việt Nam như Tháp hôm nay): kho 50 câu chia thành 5 bộ, cứ 5 ngày xáo lại, nên trong 5 ngày liền không câu nào lặp lại. */
 for (const [a, b] of [
   ['Mười câu đố dân gian. Mỗi câu ba chiếc đèn, một lời giải đúng.', 'Ten folk riddles. Three lanterns each, one right answer.'],
-  ['Đọc câu đố trên tấm giấy đỏ.', 'Read the riddle on the red paper.'],
+  ['Đọc câu đố trên tấm giấy đỏ. Mỗi ngày một bộ câu mới.', 'Read the riddle on the red paper. New riddles every day.'],
   ['Đứng dưới đèn nào thì nhảy thẳng lên chạm đèn ấy. Đèn treo cao, phải lấy đà mới tới.', 'Stand under a lantern and jump straight up to touch it. They hang high, so charge your jump.'],
   ['Mỗi câu một nén nhang. Nhang tàn mà chưa chọn thì mất câu đó.', 'One incense stick per riddle. If it burns out first, that riddle is lost.'],
   ['Mỗi câu đúng +2 xu. Đúng cả mười: huy hiệu.', 'Each right answer +2 coins. All ten right: a badge.'],
@@ -5364,7 +5444,7 @@ const CAU_DD = [
   [['Không sơn mà đỏ, không gõ mà kêu,', 'không khều mà rụng. Là gì?'], ['Mặt trời, sấm, mưa', 'Bưởi, trống, lá đa', 'Đèn, pháo, sao băng'],
     ['Red without paint, it booms without a drum,', 'it falls without a shake. What are they?'], ['Sun, thunder, rain', 'Pomelo, drum, leaf', 'Lamp, rocket, star']],
   [['Bằng cái vung, vùng xuống ao.', 'Đào chẳng thấy, lấy chẳng được. Là gì?'], ['Mặt trăng', 'Cái nón', 'Con cá'],
-    ['Big as a pot lid, it dives into the pond.', 'Dig, it is gone. Grab, it slips away.'], ['The moon', 'A straw hat', 'A fish']],
+    ['Big as a pot lid, it dives into the pond.', 'Dig, it is gone. Grab, it slips away.'], ['The moon', 'A conical hat', 'A fish']],
   [['Da cóc mà bọc bột lọc,', 'bột lọc mà bọc hòn than. Là quả gì?'], ['Quả nhãn', 'Quả bưởi', 'Quả chuối'],
     ['Toad skin wrapped round clear jelly,', 'clear jelly wrapped round a coal. What fruit?'], ['Longan', 'Pomelo', 'Banana']],
   [['Nhà xanh lại đóng đố xanh,', 'tra đỗ trồng hành, thả lợn vào trong.'], ['Bánh chưng', 'Bánh mì', 'Bánh trung thu'],
@@ -5381,11 +5461,103 @@ const CAU_DD = [
     ['What gets dirtier', 'the more you wash?'], ['Water', 'Your hands', 'A bowl']],
   [['Con gì mào đỏ, lông mượt như tơ,', 'sáng sớm tinh mơ gọi người thức dậy?'], ['Con gà trống', 'Con chim sẻ', 'Con mèo'],
     ['Red crest, feathers smooth as silk,', 'it wakes everyone at dawn.'], ['A rooster', 'A sparrow', 'A cat']],
+  /* Thêm ngày 19/12/2026 để mỗi ngày một bộ mười câu (người dùng: "game đố đèn sẽ đổi bộ câu hỏi mới mỗi ngày").
+     Câu đố dân gian, câu đố mẹo và chuyện cổ tích ai cũng biết, đều không rõ tác giả. Cùng một lời giải tiếng Việt thì phải cùng một câu tiếng Anh (EN dùng chung). */
+  [['Con gì ăn no, bụng to mắt híp,', 'mồm kêu ụt ịt, nằm thở phì phò?'], ['Con lợn', 'Con trâu', 'Con chó'],
+    ['It eats its fill, big belly, sleepy eyes,', 'it grunts, then lies down puffing away.'], ['A pig', 'A buffalo', 'A dog']],
+  [['Con gì hai mắt trong veo,', 'thích nằm sưởi nắng, thích trèo cây cau?'], ['Con mèo', 'Con sóc', 'Con chó'],
+    ['Two eyes clear and bright,', 'it loves to bask in the sun and climb palm trees.'], ['A cat', 'A squirrel', 'A dog']],
+  [['Con gì nhảy nhót leo trèo,', 'mình đầy lông lá, nhăn nheo làm trò?'], ['Con khỉ', 'Con sóc', 'Con mèo'],
+    ['It hops about and climbs,', 'furry and wrinkly, always clowning.'], ['A monkey', 'A squirrel', 'A cat']],
+  [['Con gì đuôi ngắn tai dài,', 'mắt hồng lông mượt, có tài chạy nhanh?'], ['Con thỏ', 'Con chuột', 'Con mèo'],
+    ['Short tail, long ears,', 'pink eyes, soft fur, and very fast.'], ['A rabbit', 'A mouse', 'A cat']],
+  [['Con gì bé tí, chăm chỉ suốt ngày,', 'bay khắp vườn cây, tìm hoa gây mật?'], ['Con ong', 'Con bướm', 'Con ruồi'],
+    ['Tiny and busy all day long,', 'it flies from flower to flower making honey.'], ['A bee', 'A butterfly', 'A fly']],
+  [['Con gì ăn cỏ, đầu có hai sừng,', 'lưng nó rộng bằng, cày bừa rất giỏi?'], ['Con trâu', 'Con dê', 'Con hươu'],
+    ['It eats grass and has two horns,', 'a broad flat back, and ploughs the fields well.'], ['A buffalo', 'A goat', 'A deer']],
+  [['Con gì tám cẳng hai càng,', 'chẳng đi mà lại bò ngang cả ngày?'], ['Con cua', 'Con tôm', 'Con nhện'],
+    ['Eight legs and two claws,', 'it never walks ahead, only sideways all day.'], ['A crab', 'A shrimp', 'A spider']],
+  [['Con gì là cậu ông Trời,', 'hễ ai đánh nó thì Trời đánh cho?'], ['Con cóc', 'Con ếch', 'Con rùa'],
+    ["Which creature is the Sky's own uncle,", 'so whoever hits it is struck by the Sky?'], ['The toad', 'The frog', 'The turtle']],
+  [['Cái gì cao lớn lênh khênh,', 'đứng mà không tựa, ngã kềnh ngay ra?'], ['Cà kheo', 'Cây tre', 'Cột đình'],
+    ['Tall and lanky. Stand it up', 'with nothing to lean on and it falls flat.'], ['Stilts', 'Bamboo', 'A pillar']],
+  [['Có răng mà chẳng có mồm,', 'nhai cỏ nhồm nhoàm, cỏ ngã rạp ra?'], ['Cái liềm', 'Cái lược', 'Con trâu'],
+    ['It has teeth but no mouth.', 'It chomps through grass and the grass lies flat.'], ['A sickle', 'A comb', 'A buffalo']],
+  [['Cái gì đi thì nằm, đứng cũng nằm,', 'nằm cũng nằm nốt?'], ['Bàn chân', 'Cái gối', 'Cái chiếu'],
+    ['Walking, it lies flat. Standing, it lies flat.', 'Lying down, it lies flat too.'], ['Your foot', 'A pillow', 'A sleeping mat']],
+  [['Cái gì tay trái cầm được,', 'mà tay phải không bao giờ cầm được?'], ['Tay phải', 'Cái bút', 'Đôi đũa'],
+    ['What can your left hand hold', 'that your right hand never can?'], ['Your right hand', 'A pen', 'Chopsticks']],
+  [['Cái gì là của bạn,', 'mà người khác dùng nhiều hơn bạn?'], ['Cái tên', 'Cái bát', 'Cái áo'],
+    ['It belongs to you,', 'yet other people use it more than you do.'], ['Your name', 'A bowl', 'A shirt']],
+  [['Cái gì cứ sắp đến,', 'mà chẳng bao giờ tới?'], ['Ngày mai', 'Cơn mưa', 'Mùa thu'],
+    ['What is always about to come', 'but never arrives?'], ['Tomorrow', 'The rain', 'Autumn']],
+  [['Cái gì có rất nhiều răng,', 'mà chẳng cắn ai bao giờ?'], ['Cái lược', 'Con chó', 'Con cá sấu'],
+    ['What has lots of teeth', 'but never bites anyone?'], ['A comb', 'A dog', 'A crocodile']],
+  [['Cái gì có mặt mà không có mắt,', 'có kim mà chẳng để khâu?'], ['Đồng hồ', 'Cái gương', 'Cây kim'],
+    ['It has a face but no eyes,', 'and hands but no fingers.'], ['A clock', 'A mirror', 'A needle']],
+  [['Cái gì càng cháy', 'thì càng ngắn lại?'], ['Cây nến', 'Đèn ông sao', 'Bếp lửa'],
+    ['What gets shorter', 'the longer it burns?'], ['A candle', 'A star lantern', 'A stove']],
+  [['Cái gì đi theo ta khắp nơi,', 'mà chẳng bao giờ nói?'], ['Cái bóng', 'Con chó', 'Cơn gió'],
+    ['What follows you everywhere', 'but never says a word?'], ['Your shadow', 'A dog', 'The wind']],
+  [['Cái gì càng lấy bớt đi', 'thì lại càng to ra?'], ['Cái hố', 'Cái bánh', 'Dòng sông'],
+    ['What gets bigger', 'the more you take away?'], ['A hole', 'A cake', 'A river']],
+  [['Cái gì phải đập vỡ ra', 'thì mới dùng được?'], ['Quả trứng', 'Cái bát', 'Cái đèn'],
+    ['What has to be broken', 'before you can use it?'], ['An egg', 'A bowl', 'A lantern']],
+  [['Quả gì có năm khía,', 'cắt ngang ra thành ngôi sao?'], ['Quả khế', 'Quả cam', 'Quả bưởi'],
+    ['Which fruit has five ridges', 'and turns into stars when you slice it?'], ['Starfruit', 'An orange', 'Pomelo']],
+  [['Hoa gì nở giữa mùa hè,', 'trong đầm thơm ngát, lá xoè xanh tươi?'], ['Hoa sen', 'Hoa đào', 'Hoa mai'],
+    ['Which flower blooms in high summer,', 'sweet in the pond among wide green leaves?'], ['Lotus', 'Peach blossom', 'Apricot blossom']],
+  [['Cái gì ta không nhìn thấy,', 'mà làm cây cối nghiêng ngả?'], ['Gió', 'Mưa', 'Sấm'],
+    ['You cannot see it,', 'yet it makes the trees sway.'], ['The wind', 'The rain', 'Thunder']],
+  [['Cái gì có bảy sắc màu,', 'vắt ngang trời sau cơn mưa?'], ['Cầu vồng', 'Dải lụa', 'Đèn kéo quân'],
+    ['Seven colours', 'stretched across the sky after the rain.'], ['A rainbow', 'A silk ribbon', 'A horse lantern']],
+  [['Cái gì có cổ mà không có đầu,', 'có tay mà chẳng có bàn tay?'], ['Cái áo', 'Cái chai', 'Cái mũ'],
+    ['It has a neck but no head,', 'and arms but no hands.'], ['A shirt', 'A bottle', 'A hat']],
+  [['Ai ngồi gốc cây đa,', 'để trâu ăn lúa, gọi cha ời ời?'], ['Chú Cuội', 'Chị Hằng', 'Ông Địa'],
+    ['Who sits under the banyan tree', 'while the buffalo eats the rice?'], ['Uncle Cuội', 'Lady Hằng', 'The Earth God']],
+  [['Vừa bằng thằng bé lên ba,', 'thắt lưng con cón chạy ra ngoài đồng?'], ['Bó mạ', 'Cậu bé chăn trâu', 'Bù nhìn'],
+    ['Small as a three-year-old,', 'belt pulled tight, it runs out to the fields.'], ['Rice seedlings', 'A buffalo boy', 'A scarecrow']],
+  [['Trên lông dưới lông,', 'tối lại lồng làm một?'], ['Con mắt', 'Cái chổi', 'Bút lông'],
+    ['Hair above, hair below,', 'at night the two come together.'], ['Your eyes', 'A broom', 'A paintbrush']],
+  [['Quả gì da cóc mà bọc trứng gà,', 'bổ ra thơm phức cả nhà muốn ăn?'], ['Quả mít', 'Quả cam', 'Quả dưa hấu'],
+    ['Toad skin wrapped round golden pods,', 'cut it open and the whole house smells sweet.'], ['Jackfruit', 'An orange', 'Watermelon']],
+  [['Cái gì có bốn chân,', 'mà chẳng đi được bước nào?'], ['Cái bàn', 'Con ếch', 'Con rùa'],
+    ['What has four legs', 'but cannot take a single step?'], ['A table', 'The frog', 'The turtle']],
+  [['Cái gì đầy những lỗ,', 'mà vẫn giữ được nước?'], ['Bọt biển', 'Cái rổ', 'Cái lưới'],
+    ['What is full of holes', 'but still holds water?'], ['A sponge', 'A basket', 'A net']],
+  [['Cái gì cứ lên mãi,', 'mà không bao giờ xuống?'], ['Tuổi của bạn', 'Con diều', 'Đèn trời'],
+    ['What keeps going up', 'and never comes down?'], ['Your age', 'A kite', 'A sky lantern']],
+  [['Cái gì lau khô cho người,', 'mà mình thì càng ướt?'], ['Cái khăn', 'Cái quạt', 'Mặt trời'],
+    ['What gets wetter', 'the more it dries?'], ['A towel', 'A fan', 'The sun']],
+  [['Cái gì không có miệng,', 'mà nói lại được lời ta?'], ['Tiếng vang', 'Con vẹt', 'Cái loa'],
+    ['It has no mouth,', 'yet it repeats every word you say.'], ['An echo', 'A parrot', 'A loudspeaker']],
+  [['Cái gì càng nhiều', 'thì ta càng thấy ít?'], ['Bóng tối', 'Ánh trăng', 'Ngôi sao'],
+    ['The more there is of it,', 'the less you can see.'], ['Darkness', 'Moonlight', 'Stars']],
+  [['Con gì đòi lại gươm thần', 'giữa hồ Hoàn Kiếm?'], ['Rùa vàng', 'Cá chép', 'Con rồng'],
+    ['Which creature took back the magic sword', 'in the middle of Hoàn Kiếm Lake?'], ['The golden turtle', 'The carp', 'The dragon']],
+  [['Con cá gì vượt Vũ Môn', 'rồi hoá thành rồng?'], ['Cá chép', 'Cá trê', 'Con lươn'],
+    ['Which fish leaps the Dragon Gate', 'and turns into a dragon?'], ['The carp', 'The catfish', 'The eel']],
+  [['Ai lên ba chưa biết nói,', 'nghe giặc đến vươn vai thành người khổng lồ?'], ['Thánh Gióng', 'Sơn Tinh', 'Thạch Sanh'],
+    ["Who couldn't speak at three,", 'then grew into a giant when invaders came?'], ['Thánh Gióng', 'Sơn Tinh', 'Thạch Sanh']],
+  [['Quả gì vỏ xanh, ruột đỏ, hạt đen,', 'An Tiêm khắc tên thả xuống biển?'], ['Dưa hấu', 'Quả gấc', 'Thanh long'],
+    ['Green outside, red inside, black seeds,', 'An Tiêm carved his name on it and set it adrift.'], ['Watermelon', 'Gac fruit', 'Dragon fruit']],
+  [['Đèn gì có người có ngựa,', 'chạy vòng mãi chẳng tới nơi?'], ['Đèn kéo quân', 'Đèn ông sao', 'Đèn lồng'],
+    ['Which lantern has riders and horses', 'that run in circles and never arrive?'], ['A horse lantern', 'A star lantern', 'A paper lantern']],
 ];
 for (const [c, d, ce, de] of CAU_DD) { c.forEach((s, i) => EN.set(s, ce[i])); d.forEach((s, i) => EN.set(s, de[i])); }
 
 const DD_X = [110, 240, 370], DD_TOP = 118, DD_SAN = 318, NHANG_DD = 25 * 60; // ba đèn, mặt sân, một nén nhang cháy 25 giây
 const DDS = { thu: [], i: 0, dung: 0, dap: [], ch: -1, kq: '', t: 0, cho: 0, tB: 0 }; // thu: thứ tự câu, dap: lời giải ở ba đèn (số trong d), ch: đèn vừa chạm, kq: 'dung' · 'sai' · 'het', cho: đếm tới câu kế
+function xaoVongDD(v) { // xáo cả kho bằng số v (giống nhau trên mọi máy)
+  const a = [...CAU_DD.keys()]; let r = (v * 2654435761 + 12345) >>> 0;
+  const ngau = () => { r = (r + 0x6d2b79f5) >>> 0; let t = Math.imul(r ^ (r >>> 15), 1 | r); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  for (let i = a.length - 1; i > 0; i--) { const j = ngau() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a;
+}
+function boDD(d = homNay()) { // mười câu của ngày d: vòng v (mỗi vòng k ngày) dùng một lần xáo, ngày thứ o trong vòng lấy mười câu thứ o
+  const k = Math.floor(CAU_DD.length / 10), v = Math.floor(d / k), o = d - v * k, a = xaoVongDD(v), truoc = xaoVongDD(v - 1).slice((k - 1) * 10, k * 10);
+  for (let i = 0, j = 10; i < 10; i++) if (truoc.includes(a[i])) { while (truoc.includes(a[j])) j++; [a[i], a[j]] = [a[j], a[i]]; j++; } // ngày đầu vòng không lặp câu của ngày cuối vòng trước (chỉ đổi chỗ với mấy câu đầu của ngày thứ hai, mười câu cuối vòng giữ nguyên)
+  return a.slice(o * 10, o * 10 + 10);
+}
 const xaoT = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
 const cauDD = () => CAU_DD[DDS.thu[DDS.i]];
 function moiCauDD() { DDS.dap = xaoT([0, 1, 2]); DDS.ch = -1; DDS.kq = ''; DDS.t = 0; DDS.cho = 0; }
@@ -5429,8 +5601,8 @@ TG.doden = {
   rieng: 1, nhac: 1, cho: 70, bui: '#8a6a6e', cat: [64, 28],
   ta: 'Đọc câu đố, nhảy chạm đèn có lời giải.', ghi: () => store.tro.doden ? tf('Kỷ lục {0}', store.tro.doden + '/10') : '',
   vao: () => ({ tag: 'Mười câu đố dân gian. Mỗi câu ba chiếc đèn, một lời giải đúng.', lr: store.tro.doden ? ['Kỷ lục của bạn', store.tro.doden + '/10'] : ['Kỷ lục của bạn', 'Chưa chơi'],
-    luat: [['giay', 'Đọc câu đố trên tấm giấy đỏ.'], ['den', 'Đứng dưới đèn nào thì nhảy thẳng lên chạm đèn ấy. Đèn treo cao, phải lấy đà mới tới.'], ['nhang', 'Mỗi câu một nén nhang. Nhang tàn mà chưa chọn thì mất câu đó.']], thuong: 'Mỗi câu đúng +2 xu. Đúng cả mười: huy hiệu.' }),
-  bat() { Object.assign(DDS, { thu: xaoT([...CAU_DD.keys()]), i: 0, dung: 0 }); moiCauDD(); P = newPlayer(DD_X[1] - 7, DD_SAN - PH); P.st = 'ground'; P.face = 1; },
+    luat: [['giay', 'Đọc câu đố trên tấm giấy đỏ. Mỗi ngày một bộ câu mới.'], ['den', 'Đứng dưới đèn nào thì nhảy thẳng lên chạm đèn ấy. Đèn treo cao, phải lấy đà mới tới.'], ['nhang', 'Mỗi câu một nén nhang. Nhang tàn mà chưa chọn thì mất câu đó.']], thuong: 'Mỗi câu đúng +2 xu. Đúng cả mười: huy hiệu.' }),
+  bat() { Object.assign(DDS, { thu: xaoT(boDD()), i: 0, dung: 0 }); moiCauDD(); P = newPlayer(DD_X[1] - 7, DD_SAN - PH); P.st = 'ground'; P.face = 1; },
   buoc() {
     const R = [{ x: -40, y: DD_SAN, w: VW + 80, h: 60 }, ...khoiDD()]; buocTro(P, inp, R, 0, [24, 456]);
     if (TRO.het) return; if (!DDS.kq) { DDS.t++; if (DDS.t >= NHANG_DD) { DDS.kq = 'het'; DDS.cho = 0; AU.deny(); troChu('Hết nhang', VW / 2, 132, 90); }
@@ -5455,11 +5627,13 @@ function khachT(k, eq, x, fy, face) { // người đứng xem, x giữa người
 }
 
 /* ===== Hứng bánh (Ý 8) =====
-   Bánh bay ra từ cung trăng rồi rơi xuống sân. Đội mâm trên đầu mà hứng, hai bàn cỗ là chỗ đứng cao. Bánh khét trúng ba lần là hết lượt.
+   Bánh rơi thẳng xuống theo từng làn (bản thử 19/12/2026, người dùng: "đổi sang thành 3 - 5 làn di chuyển trái phải, bánh sẽ rơi thẳng, hứng làm sao vừa hứng vừa kết hợp né bánh cháy.
+   tốc độ bánh rơi và tỉ lệ bánh cháy sẽ tăng dần dần"). Bấm trái phải là sang làn bên cạnh, giữ thì đi liền. Đội mâm trên đầu mà hứng. Bánh khét trúng ba lần là hết lượt.
+   Bản cũ (có hai bàn cỗ, bánh bay vòng từ cung trăng, đi và nhảy tự do) còn ở bản ghi của phiên làm việc nếu cần lấy lại.
    Hứng liền tay không để rơi cái nào thì chuỗi tăng; chuỗi dài thì mỗi bánh được tính hai, ba cái. Càng về sau bánh rơi càng nhanh, bánh khét càng nhiều. */
 for (const [a, b] of [
   ['Bánh rơi từ cung trăng. Đội mâm mà hứng cho khéo.', 'Mooncakes fall from the moon. Catch them on your tray.'],
-  ['Đi trái phải để hứng, nhảy lên đón bánh trên cao.', 'Walk to catch them, jump for the high ones.'],
+  ['Bấm trái phải để sang làn bên cạnh, đứng dưới bánh mà hứng.', 'Press left or right to switch lanes, get under the cakes.'],
   ['Né bánh khét. Trúng ba cái là hết lượt.', 'Dodge burnt cakes. Three hits and the round ends.'],
   ['Hứng liền tay không sót cái nào thì chuỗi tăng, điểm nhân lên.', 'Catch without missing to build a streak and multiply your score.'],
   ['Mỗi 10 cái +1 xu, bánh vàng +3 xu.', 'Every 10 cakes +1 coin, gold cakes +3.'], ['Bánh rơi từ cung trăng, hứng cho khéo.', 'Mooncakes fall from the moon. Catch them.'],
@@ -5468,13 +5642,16 @@ for (const [a, b] of [
   ['Càng về sau bánh rơi càng nhanh, bánh khét càng nhiều.', 'Later on, cakes fall faster and more of them are burnt.'], ['Còn {0} cái nữa là tới kỷ lục.', '{0} more to your best.'],
 ]) if (!EN.has(a)) EN.set(a, b);
 
-const BANH_SAN = 318, BAN_HB = [[40, 280, 100], [340, 270, 104]], TRANG_HB = [240, 66]; // mặt sân, hai bàn cỗ (x, mặt bàn, rộng), cung trăng
-const HB_ = { b: [], tim: 3, diem: 0, chuoi: 0, dai: 0, t: 0, sau: 0, mam: null, matT: 0 }; // b: bánh đang rơi · diem: số cái đã tính · chuoi: hứng liền tay · sau: đếm tới cái kế · mam: bánh vừa hứng, nằm trên mâm một lúc
-const nenHB = () => canNen('banh', q => {
+let HB_SO = 5; // số làn (bản thử: 3, 4 hoặc 5, chờ người dùng chọn)
+const BANH_SAN = 318, TRANG_HB = [240, 66]; // mặt sân, cung trăng
+const HB_ = { b: [], tim: 3, diem: 0, chuoi: 0, dai: 0, t: 0, sau: 0, mam: null, matT: 0, n: 5, lan: 2, huong: 0, giu: 0, cuoi: [] }; // b: bánh đang rơi · diem: số cái đã tính · chuoi: hứng liền tay · sau: đếm tới hàng bánh kế · mam: bánh vừa hứng, nằm trên mâm một lúc · n: số làn · lan: làn đang tới · giu: giữ phím bao lâu · cuoi: lúc thả bánh gần nhất ở mỗi làn
+const KHE_HB = 60, R_HB = 12; // vòng 2 (19/12/2026, người dùng: "làn gần nhau hơn, bánh to hơn, nhịp rơi nhanh hơn và tăng tốc nhanh"): làn cách nhau 60 (trước trải hết 400), bánh bán kính 12 (trước 8)
+const lanHB = i => Math.round(VW / 2 + (i - (HB_.n - 1) / 2) * KHE_HB); // giữa làn i
+const nenHB = () => canNen('banh' + HB_.n, q => {
   troiNen(q, 0, 0, VW, 318, ['#0a0820', '#110c30', '#1a1240', '#25184c', '#331f58', '#44285e']); saoNen(q, 100, VW, 230, 101); trangNen(q, TRANG_HB[0], TRANG_HB[1], 40);
   mayH6(q, 150, 104, 70, '#3a3074', '#5a4c9a'); mayH6(q, 262, 108, 80, '#3a3074', '#5a4c9a'); langNen(q, 280, 105, 1); langNen(q, 306, 109, 0); dayDenNen(q, -6, 150, 486, 156, 30, 14); gachNen(q, 318, 42);
-  for (const [bx, by, bw] of BAN_HB) { R_(q, '#1a0c10', bx - 1, by - 1, bw + 2, 6); R_(q, '#8f2f3e', bx, by, bw, 4); R_(q, '#c9545a', bx, by, bw, 1); for (const s of [4, bw - 8]) R_(q, '#3a1e14', bx + s, by + 4, 4, 318 - by - 4);
-    for (let i = 0; i < 5; i++) { const x = bx + 14 + i * 18; if (i === 2) continue; disc(q, x + .5, by - 3, 6, (a, b, e) => b > by - 3 ? '' : e > 5 ? '#6a4a1a' : '#e4ba69'); disc(q, x + .5, by - 6, 3.2, () => ['#ff8a3c', '#3fae6a', '#ffcf4a', '#c9344a', '#f088a0'][i]); } } // mâm cỗ trên bàn, chừa chỗ giữa để đứng
+  for (let i = 0; i < HB_.n; i++) { const x = lanHB(i), w = KHE_HB - 12; // mỗi làn một chiếc chiếu đỏ dưới đất
+    R_(q, INK, x - (w >> 1) - 1, 314, w + 2, 5); R_(q, '#8f2f3e', x - (w >> 1), 315, w, 3); R_(q, '#e4ba69', x - (w >> 1), 315, w, 1); for (let k = x - (w >> 1) + 4; k < x + (w >> 1) - 2; k += 8) R_(q, '#e4ba69', k, 317, 2, 1); }
 });
 function banhHB(o) { // một chiếc bánh đang rơi; kieu 1 khét: khói xám, 2 vàng: lấp lánh
   const { x, y, r, kieu } = o, c = banhT(o.id, r, kieu); if (kieu !== 1) { sangT(x, y, r * 3, kieu ? [255, 220, 90] : [255, 210, 120], kieu ? .6 : .35); for (let i = 0; i < 3; i++) { g.globalAlpha = .35 - i * .1; px(g, '#ffe9ae', Math.round(x) - 3 + i * 3, Math.round(y) - r - 6 - i * 4, 1, 4); } }
@@ -5496,32 +5673,37 @@ function hetHB() {
     loi: !moi && cu - n > 0 && cu - n <= 10 ? tf('Còn {0} cái nữa là tới kỷ lục.', cu - n) : 'Càng về sau bánh rơi càng nhanh, bánh khét càng nhiều.' });
 }
 TG.banh = {
-  rieng: 1, nhac: 4, cho: 70, dau: 0, bui: '#8a6a6e', cat: [52, 28],
+  rieng: 1, nhac: 4, cho: 70, dau: 0, bui: '#8a6a6e', cat: [52, 28], khongNhay: 1, // chỉ chuyển làn, không nhảy: điện thoại ẩn nút Nhảy
   ta: 'Bánh rơi từ cung trăng, hứng cho khéo.', ghi: () => store.tro.banh ? tf('Cao nhất {0}', store.tro.banh) : '',
   vao: () => ({ tag: 'Bánh rơi từ cung trăng. Đội mâm mà hứng cho khéo.', lr: ['Cao nhất', store.tro.banh ? tf('{0} cái', store.tro.banh) : 'Chưa chơi'],
-    luat: [['banh', 'Đi trái phải để hứng, nhảy lên đón bánh trên cao.'], ['khet', 'Né bánh khét. Trúng ba cái là hết lượt.'], ['chuoi', 'Hứng liền tay không sót cái nào thì chuỗi tăng, điểm nhân lên.']], thuong: 'Mỗi 10 cái +1 xu, bánh vàng +3 xu.' }),
-  bat() { Object.assign(HB_, { b: [], tim: 3, diem: 0, chuoi: 0, dai: 0, t: 0, sau: 50, mam: null, matT: 0 }); P = newPlayer(VW / 2 - 7, BANH_SAN - PH); P.st = 'ground'; P.face = 1; },
+    luat: [['banh', 'Bấm trái phải để sang làn bên cạnh, đứng dưới bánh mà hứng.'], ['khet', 'Né bánh khét. Trúng ba cái là hết lượt.'], ['chuoi', 'Hứng liền tay không sót cái nào thì chuỗi tăng, điểm nhân lên.']], thuong: 'Mỗi 10 cái +1 xu, bánh vàng +3 xu.' }),
+  bat() { Object.assign(HB_, { b: [], tim: 3, diem: 0, chuoi: 0, dai: 0, t: 0, sau: 50, mam: null, matT: 0, n: HB_SO, lan: HB_SO >> 1, huong: 0, giu: 0, cuoi: [] }); P = newPlayer(lanHB(HB_.lan) - 7, BANH_SAN - PH); P.st = 'ground'; P.face = 1; },
   buoc() {
-    const R = [{ x: -40, y: BANH_SAN, w: VW + 80, h: 60 }, ...BAN_HB.map(([x, y, w]) => ({ x, y: y - 1, w, h: 6, mot: 1 }))]; buocTro(P, inp, R, 0, [4, VW - 4]);
+    const d = (inp.r ? 1 : 0) - (inp.l ? 1 : 0), vua = d && d !== HB_.huong; HB_.giu = d ? HB_.giu + 1 : 0; HB_.huong = d; // vua: vừa bấm
+    if (!TRO.het && d && (vua || HB_.giu > 14 && HB_.giu % 7 === 0)) HB_.lan = clamp(HB_.lan + d, 0, HB_.n - 1); // giữ phím thì đi liền qua các làn
+    const X = lanHB(HB_.lan) - 7, dx = X - P.x, toc = KHE_HB / 5; P.t++; P.st = 'ground'; P.y = BANH_SAN - PH; // sang một làn mất năm khung
+    if (Math.abs(dx) > .5) { const s = Math.sign(dx); P.x += s * Math.min(Math.abs(dx), toc); P.face = s; P.walkT++; } else { P.x = X; P.walkT = 0; }
     if (HB_.mam && --HB_.mam.t <= 0) HB_.mam = null; if (HB_.matT > 0) HB_.matT--; if (TRO.het) return;
-    const t = ++HB_.t, k = Math.min(1, t / 5400); // sau chín mươi giây là nhanh nhất
-    if (--HB_.sau <= 0) { // bánh mới bay ra từ cung trăng, vòng xuống một chỗ trên sân
-      HB_.sau = Math.round(70 - 42 * k + Math.random() * 16); const den = 20 + Math.random() * (VW - 40), x = TRANG_HB[0] + (Math.random() - .5) * 50, vy = .75 + 1.25 * k + Math.random() * .25, n = (230 - TRANG_HB[1]) / vy;
-      const r = Math.random(), kieu = r < .05 ? 2 : r < .05 + .08 + .27 * k ? 1 : 0; HB_.b.push({ x, y: TRANG_HB[1] + 8, vx: (den - x) / n, vy, r: 8, id: 'vdh'[Math.random() * 3 | 0], kieu, t: 0 });
+    const t = ++HB_.t, k = Math.min(1, t / 3600), vy = 2 + 2.6 * k; // sau một phút là nhanh nhất (vòng 1: hai phút, 1,3 tới 3,2); cùng lúc thì mọi bánh rơi cùng tốc độ nên bánh sau không đuổi kịp bánh trước
+    const tha = (i, kieu) => { HB_.b.push({ x: lanHB(i), y: -16, vx: 0, vy, r: R_HB, id: 'vdh'[Math.random() * 3 | 0], kieu, t: 0 }); HB_.cuoi[i] = t; };
+    if (--HB_.sau <= 0) { // hàng bánh mới: một cái, có lúc hai cái ở hai làn (một ngon một khét)
+      HB_.sau = Math.round(46 - 22 * k + Math.random() * 8); /* vòng 1: 64 - 32k */ const r = Math.random(), kieu = r < .05 ? 2 : r < .05 + .1 + .35 * k ? 1 : 0, tu = [...Array(HB_.n).keys()].filter(i => t - (HB_.cuoi[i] ?? -999) > 18); // làn vừa thả thì chờ một chút
+      if (tu.length) { const a = tu[Math.random() * tu.length | 0]; tha(a, kieu); const con = tu.filter(i => i !== a); if (con.length && Math.random() < .2 + .35 * k) tha(con[Math.random() * con.length | 0], kieu === 1 ? 0 : 1); }
     }
     const [hx, hy] = mamHB();
     for (const o of HB_.b) {
-      o.t++; o.x += o.vx; o.y += o.vy; if (o.y > 230) o.vx *= .96; // gần đất thì rơi thẳng
-      if (P.st !== 'splat' && Math.abs(o.x - hx) < 12 && o.y + o.r >= hy - 3 && o.y - o.r <= hy + 6) { o.het = 1; hungHB(o); continue; }
+      o.t++; o.y += o.vy;
+      if (Math.abs(o.x - hx) < 16 && o.y + o.r >= hy - 3 && o.y - o.r <= hy + 6) { o.het = 1; hungHB(o); continue; }
       if (o.y + o.r >= BANH_SAN) { o.het = 1; if (o.kieu === 1) burst(o.x, BANH_SAN - 2, 8, '#8a8098', 1); else { burst(o.x, BANH_SAN - 2, 10, '#c88a3c', 1.6); if (HB_.chuoi >= 3) troChu('Mất chuỗi', o.x, BANH_SAN - 50, 50); HB_.chuoi = 0; } }
     }
     HB_.b = HB_.b.filter(o => !o.het);
   },
   ve() {
     g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(nenHB(), 0, 0); khachT('hb0', { char: 'hang', lamp: 'sen' }, 203, 104, 1); khachT('hb1', { char: 'tho', lamp: 'tho' }, 289, 108, -1);
+    for (const o of HB_.b) { const k = clamp(o.y / BANH_SAN, 0, 1), w = Math.round(8 + 18 * k); g.globalAlpha = .15 + .4 * k; px(g, o.kieu === 1 ? '#2a0810' : '#120818', Math.round(o.x - w / 2), BANH_SAN - 3, w, 2); } g.globalAlpha = 1; // bóng bánh trên chiếu: to dần khi bánh tới gần
     for (const o of HB_.b) banhHB(o); veHat(); veNguoi(0, 0);
-    const [hx, hy] = mamHB(); px(g, INK, hx - 9, hy - 1, 19, 4); px(g, '#e4ba69', hx - 8, hy, 17, 2); px(g, '#fff0b0', hx - 7, hy, 8, 1); // mâm đội trên đầu
-    if (HB_.mam) { const c = banhT(HB_.mam.id, 8, HB_.mam.kieu); g.globalAlpha = Math.min(1, HB_.mam.t / 8); g.drawImage(c, hx - (c.width >> 1), hy - c.height + 3); g.globalAlpha = 1; }
+    const [hx, hy] = mamHB(); px(g, INK, hx - 14, hy - 1, 29, 4); px(g, '#e4ba69', hx - 13, hy, 27, 2); px(g, '#fff0b0', hx - 12, hy, 12, 1); // mâm đội trên đầu, rộng theo bánh
+    if (HB_.mam) { const c = banhT(HB_.mam.id, R_HB, HB_.mam.kieu); g.globalAlpha = Math.min(1, HB_.mam.t / 8); g.drawImage(c, hx - (c.width >> 1), hy - c.height + 3); g.globalAlpha = 1; }
     veChu(); vignette();
   },
   hud: () => { const s = tf('Chuỗi ×{0}', HB_.chuoi), w = textPixels(s).w + 16;
@@ -5531,20 +5713,22 @@ TG.banh = {
 };
 
 /* ===== Lân nhảy cọc (Ý 8) =====
-   Đội đầu lân, nhảy qua dãy cọc dài mãi không hết. Cảnh trượt ngang theo người chơi. Giữ nhảy để lấy đà; không bấm hướng thì lân nhảy sang phải.
-   Trống đánh đều; đáp xuống cọc mới đúng lúc trống đánh là đúng nhịp. Cứ mười cọc trống đánh nhanh hơn, cọc thưa và hẹp dần. Chạm đất là hết lượt. */
+   Đội đầu lân, nhảy qua dãy cọc dài mãi không hết. Cảnh trượt ngang theo người chơi. Chạm đất là hết lượt.
+   Cách nhảy "Nhịp trống" (người dùng chốt ngày 19/12/2026, sau khi chơi thử bốn cách; trước đó là giữ nút để gồng, người dùng thấy "rất khó căn để nhảy"):
+   bấm nhảy là lân tự sang cọc kế, chắc chắn đáp trúng. Trống đánh đều, mỗi tiếng trống sang một cọc; vòng sáng thu lại trên cọc kế đúng lúc trống đánh.
+   Bấm lệch quá NHIP_LAN khung, hay qua tiếng trống mà chưa bấm, là mất một tim; hết ba tim thì cọc sập, lân ngã. Cứ mười cọc trống đánh nhanh hơn. */
 for (const [a, b] of [
   ['Đội đầu lân, nhảy qua dãy cọc dài mãi không hết.', 'Wear the lion head and leap along an endless row of poles.'],
-  ['Giữ nút nhảy để lấy đà, thả ra để sang cọc kế.', 'Hold jump to charge, let go to reach the next pole.'],
-  ['Đáp xuống đúng lúc trống đánh là đúng nhịp, được thêm xu.', 'Land right on the drum beat for bonus coins.'],
-  ['Rơi xuống đất là hết lượt. Càng xa, cọc càng thưa và càng hẹp.', 'Touch the ground and the run ends. Further on, poles get sparser and narrower.'],
-  ['Mỗi 5 cọc +1 xu, mỗi lần đúng nhịp +1 xu.', 'Every 5 poles +1 coin, every beat +1 coin.'], ['Nhảy qua dãy cọc theo nhịp trống.', 'Leap from pole to pole on the drum beat.'],
+  ['Bấm nhảy là lân sang cọc kế. Bấm đúng lúc trống đánh.', 'Press jump to hop to the next pole. Press on the drum beat.'], ['Vòng sáng thu lại trên cọc kế, chạm mặt cọc là lúc bấm.', 'A ring of light shrinks onto the next pole. Press when it touches.'],
+  ['Lệch nhịp hay lỡ nhịp ba lần là lân ngã.', 'Miss the beat three times and the lion falls.'], ['Mỗi 5 cọc +1 xu, đúng nhịp liền 5 lần +1 xu.', 'Every 5 poles +1 coin, 5 beats in a row +1 coin.'],
+  ['Nhảy qua dãy cọc theo nhịp trống.', 'Leap from pole to pole on the drum beat.'],
   ['Lân nhảy cọc · {0} cọc · Kỷ lục {1}', 'Lion on Poles · {0} poles · Best {1}'], ['{0} cọc · Kỷ lục {1}', '{0} poles · Best {1}'], ['Lân nhảy cọc · {0} cọc', 'Lion on Poles · {0} poles'], ['{0} cọc', '{0} poles'],
   ['Đúng nhịp ×{0}', 'On the beat ×{0}'], ['Đúng nhịp!', 'On the beat!'], ['Số cọc', 'Poles'], ['Đúng nhịp', 'On beat'],
   ['Còn {0} cọc nữa là tới kỷ lục.', '{0} more poles to your best.'], ['Cứ mười cọc, trống đánh nhanh hơn một chút.', 'Every ten poles, the drum speeds up a little.'],
+  ['Lệch nhịp', 'Off beat'], ['Lỡ nhịp', 'Missed beat'],
 ]) if (!EN.has(a)) EN.set(a, b);
 
-const DAT_LAN = 306, LAN = { coc: [], cam: 0, n: 0, top: 0, nhip: 0, chuoi: 0, vet: [], B: 48, bt: 0, danh: 0, trong: [] }; // coc: { x giữa, y mặt, w } · n: số cọc đã qua · top: cọc xa nhất đã đứng · vet: tám lần đáp gần nhất · B: mấy khung một tiếng trống · bt: khung kể từ tiếng trống trước · trong: chỗ đặt trống trên đường
+const DAT_LAN = 306, LAN = { coc: [], cam: 0, n: 0, top: 0, nhip: 0, chuoi: 0, vet: [], B: 48, bt: 0, danh: 0, trong: [], tim: 3, matT: 0, so: 0, da: -1, lo: -1, dau: 0, nhan: null, cu: {} }; // coc: { x giữa, y mặt, w, sang, sap } · n: số cọc đã qua · top: cọc đang đứng · vet: tám lần đáp gần nhất · B: mấy khung một tiếng trống · bt: khung kể từ tiếng trống trước · trong: chỗ đặt trống trên đường · tim: còn mấy lần lệch nhịp · so: đã mấy tiếng trống · da: tiếng trống đã tính · lo: tiếng trống đã lỡ · dau: đã nhảy lần đầu · nhan: đúng nhịp lúc bấm · cu: phím khung trước
 const NHIP_LAN = 8; // lệch tiếng trống trong 8 khung (khoảng một phần bảy giây) vẫn tính là đúng nhịp
 const EQ_LAN = () => ({ ...store.eq, hat: 'lan', coat: 'gam', scarf: 'cau', lamp: '' });
 const nenLan = () => canNen('lan', q => { troiNen(q, 0, 0, VW, 322, ['#0b0722', '#110a2e', '#1a0f3a', '#26143f', '#361a44', '#4a2240']); saoNen(q, 80, VW, 190, 21); trangNen(q, 404, 62, 22); });
@@ -5562,11 +5746,8 @@ function trongLan(x, rung) { // trống cái trên giá, hai dùi gõ theo nhị
   const len = rung > .6 ? 6 : 0; for (const [x0, d] of [[x - 14, 1], [x + 16, -1]]) for (let i = 0; i < 10; i++) px(g, i < 2 ? '#e8d8b0' : '#5a3a2a', x0 + Math.round(d * i * .7), dy - 16 - i - (len ? 0 : 6) + (len ? 0 : 0), 2, 1);
   if (rung > 0) { sangT(x, dy - 22, 40, [255, 160, 80], .5 * rung); for (const [r, a] of [[18, .7], [25, .45], [32, .25]]) vongT(x, dy - 23, r + (1 - rung) * 8, '#ffe9ae', a * rung); }
 }
-function tamLan(c, dy) { let y = 0, vy = -chargeV(c), x = 0, dinh = 0; for (let f = 0; f < 300; f++) { vy = Math.min(PHY.cap, vy + PHY.g); y += vy; x += PHY.vx; dinh = Math.min(dinh, y); if (vy > 0 && y >= -dy) return dinh <= -dy ? x : 1e9; } return 1e9; } // nhảy chéo với mức gồng c, chỗ đáp cao hơn dy: bay xa bao nhiêu (1e9: không lên tới)
-const xMinLan = dy => { for (let c = 1; c <= PHY.charge; c++) { const x = tamLan(c, dy); if (x < 1e9) return x; } return 1e9; }; // nhảy chéo gần nhất có thể
-function themCoc() { // cọc kế: càng xa càng thưa, càng hẹp; luôn nhảy tới được
-  const L = LAN.coc[LAN.coc.length - 1], i = LAN.coc.length, gap = 60 + Math.min(42, i * .9) + Math.random() * 16, w = Math.max(11, 17 - Math.floor(i / 12) * 2), toi = t => xMinLan(L.y - t) <= gap - 6 && tamLan(PHY.charge, L.y - t) >= gap + 8;
-  let top = L.y; for (let k = 0; k < 24; k++) { const t = clamp(L.y + (Math.random() - .5) * 100, 150, 262); if (toi(t)) { top = t; break; } }
+function themCoc() { // cọc kế: càng xa càng thưa, càng hẹp, cao thấp lệch nhau (lân tự nhảy nên cọc nào cũng tới được)
+  const L = LAN.coc[LAN.coc.length - 1], i = LAN.coc.length, gap = 60 + Math.min(42, i * .9) + Math.random() * 16, w = Math.max(13, 21 - Math.floor(i / 12) * 2), top = clamp(L.y + (Math.random() - .5) * 100, 150, 262);
   LAN.coc.push({ x: Math.round(L.x + gap), y: Math.round(top), w: w | 1 }); if (i % 10 === 0) LAN.trong.push(Math.round(L.x + gap / 2)); // mỗi mười cọc có một giá trống bên đường
 }
 function nhipLan(x, y) { // tám lần đáp gần nhất: vàng là đúng nhịp; ô kế tiếp nháy theo tiếng trống
@@ -5574,13 +5755,26 @@ function nhipLan(x, y) { // tám lần đáp gần nhất: vàng là đúng nh�
   for (let i = 0; i < 8; i++) { const X = x + 12 + i * 12, now = i === n; if (now) { g.globalAlpha = .35 + sang * .65; px(g, '#ffe9ae', X - 2, y + 7, 9, 9); g.globalAlpha = 1; } px(g, INK, X - 1, y + 8, 7, 7); px(g, i < n ? (LAN.vet[i] ? '#ffcf4a' : '#6a5490') : now ? '#ff8a4a' : '#4a3570', X, y + 9, 5, 5); }
   if (s) drawText(g, s, x + w - 8, y + 8, WHITE, 1);
 }
+function sapLan() { const c = LAN.coc[LAN.top]; c.sap = 1; P.st = 'air'; P.vy = 0; P.vx = 0; P.tren = null; P.toi = null; P.peak = P.y; AU.bonk(); } // hết tim: cọc đang đứng sập xuống, lân rơi
+function matNhip(s) { if (LAN.tim <= 0) return true; LAN.tim--; LAN.matT = 40; LAN.chuoi = 0; AU.deny(); troChu(s, P.x + 7, P.y - 46, 50); if (LAN.tim > 0) return false; sapLan(); return true; } // lệch hay lỡ nhịp: mất một tim, hết tim thì ngã
+function hopLan() { // bấm nhảy: tự sang cọc kế
+  const j = LAN.top + 1, c = LAN.coc[j]; if (!c) return; let dung = false;
+  const kia = LAN.bt <= LAN.B / 2 ? LAN.so : LAN.so + 1, lech = Math.min(LAN.bt, LAN.B - LAN.bt); // bấm gần tiếng trống nào thì tính cho tiếng ấy
+  if (kia === LAN.da) { if (LAN.lo !== kia) return; LAN.lo = -1; } /* mỗi tiếng trống chỉ sang một cọc; nhịp đã lỡ thì cho bù bước, không phạt thêm */ else { LAN.da = kia; dung = lech <= NHIP_LAN; if (!dung && matNhip('Lệch nhịp')) return; }
+  LAN.nhan = dung; LAN.dau = 1; P.denI = j; nhayToi(P, () => [c.x - 7, c.y - PH], Math.max(12, Math.min(22, LAN.B - 2 * NHIP_LAN - 2)), 22); // bay xong trước khoảng đúng nhịp của tiếng trống sau
+}
 function datCoc(i) { // vừa đáp lên cọc mới
-  const c = LAN.coc[i], qua = i - LAN.top; LAN.top = i; const cu = Math.floor(LAN.n / 5); LAN.n += qua; const dung = Math.min(LAN.bt, LAN.B - LAN.bt) <= NHIP_LAN;
+  const c = LAN.coc[i], qua = i - LAN.top; LAN.top = i; const cu = Math.floor(LAN.n / 5); LAN.n += qua; const dung = !!LAN.nhan; LAN.nhan = null;
   if (LAN.vet.length >= 8) LAN.vet = []; LAN.vet.push(dung ? 1 : 0); c.sang = dung ? 40 : 0;
-  if (dung) { LAN.nhip++; LAN.chuoi++; troXu(1, c.x + 14, c.y - 30); troChu('Đúng nhịp!', c.x, c.y - 70, 50); noTungT(c.x, c.y - 6, 8, 22, 3); AU.power(); } else LAN.chuoi = 0;
+  if (dung) { LAN.nhip++; LAN.chuoi++; noTungT(c.x, c.y - 6, 8, 22, 3); if (LAN.chuoi % 5 === 0) { troXu(1, c.x + 14, c.y - 30); troChu('Đúng nhịp!', c.x, c.y - 70, 50); AU.power(); } } else LAN.chuoi = 0; // cọc nào cũng phải đúng nhịp nên năm lần liền mới được một xu
   const moi = Math.floor(LAN.n / 5) - cu; if (moi > 0) troXu(moi, c.x - 30, c.y - 30);
   LAN.B = Math.max(30, 48 - 3 * Math.floor(LAN.n / 10));
 }
+function vongLan() { // vòng sáng thu lại trên cọc kế đúng lúc trống đánh; qua tiếng trống mà chưa bấm thì vòng nháy ở cỡ nhỏ nhất. Vẽ trong khung đã dời theo cam
+  const k = LAN.coc[LAN.top + 1]; if (!k) return; const cho = LAN.bt <= NHIP_LAN && LAN.da !== LAN.so && LAN.dau, r = cho ? 7 : 7 + (LAN.B - LAN.bt) / LAN.B * 36;
+  vongT(k.x, k.y + 1, 7, '#ff8a4a', .7); vongT(k.x, k.y + 1, r, '#ffe9ae', cho ? (tick & 4 ? 1 : .5) : .85); if (r > 9) vongT(k.x, k.y + 1, r - 1, '#ffd877', .45);
+}
+function timLan(x, y) { card(x, y, 56, 20); for (let i = 0; i < 3; i++) luoiT(g, GT.tim, x + 14 + i * 14, y + 10, 1, null, i < LAN.tim ? null : { R: '#3a2c5e', W: '#5a4a7a' }); if (LAN.matT > 0 && tick & 4) for (const [dx, dy] of [[0, 0], [3, -2], [-2, 3], [5, 2]]) px(g, '#e04a4a', x + 42 + dx, y + dy, 1, 1); }
 function hetLan() {
   const n = LAN.n, cu = store.tro.lan, moi = n > cu; if (moi) store.tro.lan = n; AU.splat(); burst(P.x + 7, DAT_LAN - 2, 18, '#8a6a5a', 2.4, 1); shake = opt.shake ? 6 : 0;
   troHet({ tieu: 'Hết lượt', so: [['coc', String(n), 'Số cọc'], ['trong', String(LAN.nhip), 'Đúng nhịp'], ['cup', String(store.tro.lan), 'Cao nhất']], trai: moi ? 'Kỷ lục mới!' : n === cu && n ? 'Bằng kỷ lục!' : '',
@@ -5590,19 +5784,22 @@ TG.lan = {
   rieng: 1, nhac: 0, cho: 80, bui: '#8a6a5a', cat: [52, 30],
   ta: 'Nhảy qua dãy cọc theo nhịp trống.', ghi: () => store.tro.lan ? tf('Kỷ lục {0}', tf('{0} cọc', store.tro.lan)) : '',
   vao: () => ({ tag: 'Đội đầu lân, nhảy qua dãy cọc dài mãi không hết.', lr: ['Kỷ lục của bạn', store.tro.lan ? tf('{0} cọc', store.tro.lan) : 'Chưa chơi'],
-    luat: [['coc', 'Giữ nút nhảy để lấy đà, thả ra để sang cọc kế.'], ['trong', 'Đáp xuống đúng lúc trống đánh là đúng nhịp, được thêm xu.'], ['roi', 'Rơi xuống đất là hết lượt. Càng xa, cọc càng thưa và càng hẹp.']], thuong: 'Mỗi 5 cọc +1 xu, mỗi lần đúng nhịp +1 xu.' }),
+    luat: [['coc', 'Bấm nhảy là lân sang cọc kế. Bấm đúng lúc trống đánh.'], ['trong', 'Vòng sáng thu lại trên cọc kế, chạm mặt cọc là lúc bấm.'], ['roi', 'Lệch nhịp hay lỡ nhịp ba lần là lân ngã.']], thuong: 'Mỗi 5 cọc +1 xu, đúng nhịp liền 5 lần +1 xu.' }),
   bat() {
-    Object.assign(LAN, { coc: [{ x: 120, y: 240, w: 17 }], cam: 0, n: 0, top: 0, nhip: 0, chuoi: 0, vet: [], B: 48, bt: 0, danh: 0, trong: [56] }); while (LAN.coc.length < 8) themCoc();
+    Object.assign(LAN, { coc: [{ x: 120, y: 240, w: 17 }], cam: 0, n: 0, top: 0, nhip: 0, chuoi: 0, vet: [], B: 48, bt: 0, danh: 0, trong: [56], tim: 3, matT: 0, so: 0, da: -1, lo: -1, dau: 0, nhan: null, cu: {} }); while (LAN.coc.length < 8) themCoc();
     dress(rig, EQ_LAN()); P = newPlayer(120 - 7, 240 - PH); P.st = 'ground'; P.face = 1;
   },
   thao() { applyLook(); },
   buoc() {
     while (LAN.coc[LAN.coc.length - 1].x < LAN.cam + VW + 240) themCoc();
-    const R = [{ x: -1e5, y: DAT_LAN, w: 2e5, h: 60 }], tu = LAN.coc.findIndex(c => c.x > LAN.cam - 60); for (let i = Math.max(0, tu); i < LAN.coc.length && LAN.coc[i].x < LAN.cam + VW + 80; i++) { const c = LAN.coc[i]; R.push({ x: c.x - (c.w >> 1), y: c.y, w: c.w, h: 4, i }, { x: c.x - 3, y: c.y + 4, w: 7, h: DAT_LAN - c.y - 4 }); }
-    const i2 = P.st === 'charge' && !inp.l && !inp.r && P.lt > PHY.late ? { ...inp, r: true } : inp; // gồng mà không bấm hướng thì lân nhảy sang phải
-    buocTro(P, i2, R, 0, [LAN.coc[0].x - 110, 1e9]);
-    for (const c of LAN.coc) if (c.sang) c.sang--;
-    if (++LAN.bt >= LAN.B) { LAN.bt = 0; LAN.danh = 1; AU.trong(1); } else LAN.danh = Math.max(0, LAN.danh - .06);
+    const R = [{ x: -1e5, y: DAT_LAN, w: 2e5, h: 60 }], tu = LAN.coc.findIndex(c => c.x > LAN.cam - 60); for (let i = Math.max(0, tu); i < LAN.coc.length && LAN.coc[i].x < LAN.cam + VW + 80; i++) { const c = LAN.coc[i]; if (c.sap) continue; /* cọc đang sập */ R.push({ x: c.x - (c.w >> 1), y: c.y, w: c.w, h: 4, i }, { x: c.x - 3, y: c.y + 4, w: 7, h: DAT_LAN - c.y - 4 }); }
+    const bien = [LAN.coc[0].x - 110, 1e9];
+    if (P.toi) { if (bayToi(P)) P.tren = R.find(r => r.i === P.denI) || null; } // đang tự nhảy
+    else { if (P.st === 'ground' && !TRO.het && inp.j && !LAN.cu.j) hopLan(); const ev = P.ev.slice(); if (!P.toi) { buocTro(P, { l: false, r: false, j: false }, R, 0, bien); P.ev.unshift(...ev); } } // đứng yên trên cọc (không đi bộ), hoặc rơi; buocTro xoá sự kiện cũ nên giữ lại tiếng nhảy vừa có
+    LAN.cu = { j: inp.j }; if (LAN.matT > 0) LAN.matT--;
+    for (const c of LAN.coc) { if (c.sang) c.sang--; if (c.sap) c.sap++; }
+    if (++LAN.bt >= LAN.B) { LAN.bt = 0; LAN.so++; LAN.danh = 1; AU.trong(1); } else LAN.danh = Math.max(0, LAN.danh - .06);
+    if (LAN.dau && LAN.tim > 0 && !TRO.het && LAN.bt === NHIP_LAN + 1 && LAN.da !== LAN.so) { LAN.da = LAN.lo = LAN.so; matNhip('Lỡ nhịp'); } // qua hết khoảng đúng nhịp mà chưa bấm
     if (!TRO.het && P.ev.some(e => e[0] === 'land')) { const b = P.tren; if (b && b.y === DAT_LAN) hetLan(); else if (b && b.i !== undefined && b.i > LAN.top) datCoc(b.i); }
     const muc = Math.max(0, P.x + 7 - 150); LAN.cam += (muc - LAN.cam) * .12;
   },
@@ -5610,36 +5807,40 @@ TG.lan = {
     const cam = Math.round(LAN.cam); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(nenLan(), 0, 0); lapLan(xaLan(), .15); lapLan(ganLan(), .4); sangT(240, 300, 120, [255, 120, 60], .18); lapLan(datLan(), 1, DAT_LAN);
     g.setTransform(1, 0, 0, 1, -cam, 0); if (cam < 160) { khachT('lan0', { char: 'dia', lamp: 'tron' }, 14, 314, 1); khachT('lan1', { char: 'cuoi', lamp: 'tron' }, 176, 314, -1); }
     for (const x of LAN.trong) if (x > cam - 40 && x < cam + VW + 40) { khachT('lt', { char: 'teu', lamp: 'tron' }, x - 28, 314, 1); g.setTransform(1, 0, 0, 1, -cam, 0); trongLan(x, LAN.danh); }
-    for (const c of LAN.coc) if (c.x > cam - 20 && c.x < cam + VW + 20) { cocLan(c.x, c.y, c.w, c.sang > 0); if (c.sang > 0) sangT(c.x, c.y, 30, [255, 220, 120], c.sang / 40 * .9); }
+    for (const c of LAN.coc) if (c.x > cam - 20 && c.x < cam + VW + 20 && (!c.sap || c.y + c.sap * 3 < DAT_LAN - 4)) { cocLan(c.x, c.y + (c.sap ? c.sap * 3 : 0), c.w, c.sang > 0); if (c.sang > 0) sangT(c.x, c.y, 30, [255, 220, 120], c.sang / 40 * .9); } // cọc sập thì lún dần xuống đất
+    if (P.st === 'ground' && !P.toi && !TRO.het) vongLan();
     g.setTransform(1, 0, 0, 1, 0, 0); veHat(cam, 0); veNguoi(cam, 0, { khongDen: 1, cao: 18 }); g.setTransform(1, 0, 0, 1, 0, 0); veChu(cam, 0); vignette();
   },
-  hud: () => ({ s: store.tro.lan ? tf('Lân nhảy cọc · {0} cọc · Kỷ lục {1}', LAN.n, Math.max(store.tro.lan, LAN.n)) : tf('Lân nhảy cọc · {0} cọc', LAN.n), ngan: store.tro.lan ? tf('{0} cọc · Kỷ lục {1}', LAN.n, Math.max(store.tro.lan, LAN.n)) : tf('{0} cọc', LAN.n), duoi: { w: 180, h: 24, ve: nhipLan } }),
+  hud: () => ({ trai: { w: 56, h: 20, ve: timLan }, s: store.tro.lan ? tf('Lân nhảy cọc · {0} cọc · Kỷ lục {1}', LAN.n, Math.max(store.tro.lan, LAN.n)) : tf('Lân nhảy cọc · {0} cọc', LAN.n), ngan: store.tro.lan ? tf('{0} cọc · Kỷ lục {1}', LAN.n, Math.max(store.tro.lan, LAN.n)) : tf('{0} cọc', LAN.n), duoi: { w: 180, h: 24, ve: nhipLan } }),
   nghi: () => [['coc', String(LAN.n), 'Số cọc'], ['trong', String(LAN.nhip), 'Đúng nhịp'], ['cup', String(Math.max(store.tro.lan, LAN.n)), 'Cao nhất']],
 };
 
 /* ===== Cưỡi đèn trời (Ý 8) =====
-   Đứng ở bến sông, đèn trời bay lên từ mặt nước. Nhảy từ đèn này sang đèn khác, lên càng cao càng tốt; cảnh trôi lên theo người chơi.
-   Đứng lên đèn nào thì đèn ấy bắt đầu cháy dần, lửa tàn là đèn rơi. Đèn vàng cháy lâu gấp đôi và có 3 xu. Càng cao gió càng mạnh, đèn trôi ngang.
+   Đứng ở bến sông, đèn trời bay lên từ mặt nước. Nảy từ đèn này sang đèn khác, lên càng cao càng tốt; cảnh trôi lên theo người chơi.
+   Cách nhảy "Tự nảy" (người dùng chốt ngày 19/12/2026, sau khi chơi thử bốn cách; trước đó là giữ nút để gồng, người dùng thấy "rất khó căn để nhảy"):
+   ở bến bấm nhảy hay trái phải là bật lên; trên không chạm mặt đèn lúc đang rơi là tự nảy lên, trái phải để lượn sang đèn khác.
+   Nảy lên đèn nào thì đèn ấy bắt đầu cháy dần (4 giây), lửa tàn là đèn rơi. Đèn vàng cháy lâu gấp đôi và có 3 xu. Càng cao gió càng mạnh, đèn trôi ngang.
    Rơi khỏi mép dưới khung (xuống sông) là hết lượt. */
 for (const [a, b] of [
   ['Nhảy từ đèn trời này sang đèn khác, lên càng cao càng tốt.', 'Hop from sky lantern to sky lantern. Go as high as you can.'],
-  ['Đèn bay lên chậm. Đứng trên đèn là bay theo.', 'Lanterns rise slowly. Stand on one to ride it.'],
-  ['Đứng lên đèn nào, đèn ấy cháy dần. Lửa tàn thì đèn rơi.', 'A lantern starts burning out once you stand on it. When the flame dies, it drops.'],
   ['Đèn vàng cháy lâu hơn và có xu.', 'Gold lanterns burn longer and carry coins.'], ['Mỗi 10 m +1 xu, đèn vàng +3 xu.', 'Every 10 m +1 coin, gold lanterns +3.'],
   ['Đèn bay lên rồi cháy dần, nhảy kịp.', 'Lanterns rise, then burn out. Keep hopping.'],
   ['Cưỡi đèn trời · {0} m · Kỷ lục {1} m', 'Sky Lanterns · {0} m · Best {1} m'], ['Cưỡi đèn trời · {0} m', 'Sky Lanterns · {0} m'], ['{0} m · Kỷ lục {1} m', '{0} m · Best {1} m'],
+  ['Chạm đèn là tự nảy lên. Bấm trái phải để lượn sang đèn khác.', 'Touch a lantern and you bounce. Steer left and right to reach the next one.'], ['Nảy lên đèn nào, đèn ấy cháy dần. Lửa tàn thì đèn rơi.', 'Each lantern you bounce on starts burning out, then drops.'],
   ['Độ cao', 'Height'], ['Đèn vàng', 'Gold'], ['Càng lên cao gió càng mạnh, đèn trôi ngang.', 'The higher you go, the harder the wind pushes the lanterns.'], ['Còn {0} m nữa là tới kỷ lục.', '{0} m more to your best.'],
 ]) if (!EN.has(a)) EN.set(a, b);
 
 const SONG_DT = 306, BEN_DT = { x: 196, y: 296, w: 88, h: 10 }, M_DT = 12; // mặt sông, bến gỗ để đứng lúc đầu, 12 điểm ảnh là 1 m
-const DT_ = { den: [], cam: 0, dinh: 0, cao: 0, vang: 0, gio: 0, rua: 0 }; // den: đèn trời · cam: mép trên khung nhìn · dinh: đèn cao nhất đã thả · cao: số mét cao nhất · rua: đã rơi xuống sông
-function themDT(y, x) { const vang = Math.random() < .12; DT_.den.push({ x: Math.round(x) - 9, y, w: 18, h: 4, mot: 1, ox: x - 9, oy: y, vy: -.4, k: 1, chay: 0, vang, roi: 0, nhe: .85 + Math.random() * .15, pha: Math.random() * 6 }); }
-function thaDT() { // thả đèn mới phía trên cho tới quá mép trên khung một đoạn; đèn sau cách đèn cao nhất một tầm nhảy
-  if (DT_.den.length) DT_.dinh = Math.min(...DT_.den.filter(o => !o.roi).map(o => o.y), DT_.dinh + 999);
+const V_NAY = 6.9, VX_NAY = 2.4; // nảy cao khoảng 88 điểm ảnh, lượn ngang nhanh nhất 2,4 mỗi khung
+const DT_ = { den: [], cam: 0, dinh: 0, cao: 0, vang: 0, gio: 0, rua: 0 }; // den: đèn trời · cam: mép trên khung nhìn · dinh: đèn chính cao nhất đã thả · cao: số mét cao nhất · vang: số đèn vàng đã nảy lên · rua: đã rơi xuống sông
+function themDT(y, x, phu) { DT_.den.push({ x: Math.round(x) - 9, y, w: 18, h: 4, mot: 1, ox: x - 9, oy: y, vy: -.4, k: 1, chay: 0, vang: Math.random() < .12, roi: 0, nhe: .85 + Math.random() * .15, pha: Math.random() * 6, phu }); } // phu: đèn phụ thả thêm cho dày, không tính vào chuỗi đèn chính
+function thaDT() { // thả đèn mới phía trên cho tới quá mép trên khung một đoạn; đèn chính sau cách đèn chính cao nhất một tầm nảy
+  const chinh = o => !o.roi && !o.phu; if (DT_.den.length) DT_.dinh = Math.min(...DT_.den.filter(chinh).map(o => o.y), DT_.dinh + 999);
   if (DT_.cam > -80 && stats.t % 90 === 45) themDT(SONG_DT - 4, 40 + Math.random() * 400); // còn thấy sông thì đèn mới vẫn bay lên từ mặt nước
-  while (DT_.dinh > DT_.cam - 140) { const L = DT_.den.reduce((a, o) => !o.roi && (!a || o.y < a.y) ? o : a, null), X = L ? L.x + 9 : 240, kho = Math.min(1, DT_.cao / 150), dy = 44 + Math.random() * (18 + 12 * kho);
-    const dx = Math.random() < .15 ? 0 : xMinLan(dy) + 6 + Math.random() * (34 + 24 * kho); let s = Math.random() < .5 ? -1 : 1; if (X + s * dx < 26 || X + s * dx > VW - 26) s = -s; // đèn kế: thẳng trên đầu, hoặc chéo một tầm nhảy chéo tới được
-    DT_.dinh -= dy; themDT(DT_.dinh, clamp(X + s * dx, 26, VW - 26)); }
+  while (DT_.dinh > DT_.cam - 140) { const L = DT_.den.reduce((a, o) => chinh(o) && (!a || o.y < a.y) ? o : a, null), X = L ? L.x + 9 : 240, kho = Math.min(1, DT_.cao / 150), dy = 36 + Math.random() * (18 + 14 * kho);
+    const dx = Math.random() * (40 + 55 * kho); let s = Math.random() < .5 ? -1 : 1; if (X + s * dx < 26 || X + s * dx > VW - 26) s = -s;
+    DT_.dinh -= dy; themDT(DT_.dinh, clamp(X + s * dx, 26, VW - 26));
+    if (Math.random() < .3) themDT(DT_.dinh + (Math.random() - .5) * 30, 30 + Math.random() * 420, 1); }
 }
 const nenDT = () => canNen('troi', q => { troiNen(q, 0, 0, VW, VH, ['#080620', '#0d0a2c', '#140f3a', '#1c1448', '#271a54', '#352060', '#4a2a68']); trangNen(q, 410, 52, 26); });
 const saoDT = () => canNen('troi-sao', q => { saoNen(q, 160, VW, 720, 41); for (let i = 0; i < 300; i++) { const t = h2(i, 51), x = t * VW, y = 520 - t * 360 + (h2(i, 52) - .5) * 60; R_(q, h2(i, 53) > .5 ? '#3a3070' : '#2c2560', Math.round(x), Math.round(y)); } for (let i = 0; i < 18; i++) { const x = h2(i, 61) * VW | 0, y = 30 + h2(i, 62) * 660 | 0; denTroiH6(q, x, y, .9, .25 + h2(i, 63) * .2); } }, VW, 720); // sao, Ngân Hà, đèn xa: lặp theo chiều dọc
@@ -5654,7 +5855,15 @@ function veDT(o, oy) { // một đèn trời; oy: mép trên khung nhìn
   if (!o.roi) { g.globalAlpha = .35; for (let i = 0; i < 3; i++) px(g, '#ffe9ae', x - 4 + i * 4, y + 30 + i * 3, 1, 4 + i); g.globalAlpha = 1; } // vệt dưới đèn: đèn đang bay lên
   else { for (let i = 0; i < 5; i++) { g.globalAlpha = .55 - i * .09; px(g, '#8a8098', x - 2 + (i & 1) * 4, y - 6 - i * 5, 3, 2); } g.globalAlpha = 1; } // đèn tắt, khói bốc
 }
-function luaDT(o, oy) { const x = Math.round(o.x + 9), y = Math.round(o.y - oy) + 28, k = o.k; luoiT(g, GT.lua, x - 16, y + 2); px(g, INK, x - 10, y, 22, 5); px(g, '#2a1a3a', x - 9, y + 1, 20, 3); px(g, k > .3 ? '#ff9a3c' : '#e04a4a', x - 9, y + 1, Math.round(20 * k), 3); px(g, '#ffe9ae', x - 9, y + 1, Math.round(20 * k), 1); } // lửa còn lại của đèn đang đứng
+function chamDT(b) { if (b === BEN_DT || b.chay) return; b.chay = 1; if (b.vang) { DT_.vang++; troXu(3, b.x + 24, b.y - 18); AU.power(); } } // đứng hay nảy lên đèn: đèn bắt đầu cháy
+function nayDT(R, d) { // cách nay: chạm mặt đèn (hay bến) lúc đang rơi là bật lên; trái phải lượn trên không
+  if (P.st !== 'air') { buocTro(P, { l: false, r: false, j: false }, R, 0, [0, VW]); if (!TRO.het && P.st !== 'air' && (inp.j || d)) { P.st = 'air'; P.vy = -V_NAY; P.vx = d * VX_NAY; P.tren = null; P.peak = P.y; P.ev.push(['jump', .5]); } return; } // đứng ở bến chờ bấm
+  P.ev.length = 0; P.t++; if (d) { P.vx += (d * VX_NAY - P.vx) * .22; P.face = d; } else P.vx *= .9;
+  P.vy = Math.min(PHY.cap, P.vy + PHY.g); P.x = clamp(P.x + P.vx, 0, VW - PW); if (P.x <= 0 || P.x >= VW - PW) P.vx = 0;
+  if (P.vy > 0 && !TRO.het) { const f0 = P.y + PH, f1 = f0 + P.vy; let b = null; for (const r of R) if (!r.roi && f0 <= Math.max(r.y, r.oy ?? r.y) + .6 && f1 >= r.y && P.x + PW + 2 > r.x && P.x - 2 < r.x + r.w && (!b || r.y < b.y)) b = r;
+    if (b) { P.y = b.y - PH; P.vy = -V_NAY; P.peak = P.y; P.ev.push(['jump', .4]); chamDT(b); return; } }
+  P.y += P.vy; if (P.y < P.peak) P.peak = P.y;
+}
 function hetDT() {
   const n = DT_.cao, cu = store.tro.troi, moi = n > cu; if (moi) store.tro.troi = n;
   troHet({ tieu: 'Hết lượt', so: [['dentroi', n + ' m', 'Độ cao'], ['vang', String(DT_.vang), 'Đèn vàng'], ['cup', store.tro.troi + ' m', 'Cao nhất']], trai: moi ? 'Kỷ lục mới!' : n === cu && n ? 'Bằng kỷ lục!' : '',
@@ -5664,19 +5873,18 @@ TG.troi = {
   rieng: 1, nhac: 2, cho: 80, bui: '#c8b8e0', cat: [44, 30],
   ta: 'Đèn bay lên rồi cháy dần, nhảy kịp.', ghi: () => store.tro.troi ? tf('Kỷ lục {0}', store.tro.troi + ' m') : '',
   vao: () => ({ tag: 'Nhảy từ đèn trời này sang đèn khác, lên càng cao càng tốt.', lr: ['Kỷ lục của bạn', store.tro.troi ? store.tro.troi + ' m' : 'Chưa chơi'],
-    luat: [['dentroi', 'Đèn bay lên chậm. Đứng trên đèn là bay theo.'], ['lua', 'Đứng lên đèn nào, đèn ấy cháy dần. Lửa tàn thì đèn rơi.'], ['vang', 'Đèn vàng cháy lâu hơn và có xu.']], thuong: 'Mỗi 10 m +1 xu, đèn vàng +3 xu.' }),
+    luat: [['dentroi', 'Chạm đèn là tự nảy lên. Bấm trái phải để lượn sang đèn khác.'], ['lua', 'Nảy lên đèn nào, đèn ấy cháy dần. Lửa tàn thì đèn rơi.'], ['vang', 'Đèn vàng cháy lâu hơn và có xu.']], thuong: 'Mỗi 10 m +1 xu, đèn vàng +3 xu.' }),
   bat() {
     Object.assign(DT_, { den: [], cam: 0, dinh: 262, cao: 0, vang: 0, gio: 0, rua: 0 }); themDT(262, 300); thaDT();
     P = newPlayer(BEN_DT.x + BEN_DT.w / 2 - 7, BEN_DT.y - PH); P.st = 'ground'; P.face = 1;
   },
   buoc() {
-    const t = stats.t; DT_.gio = Math.sin(t / 520) * Math.min(.45, DT_.cao / 140 * .45); // gió đổi chiều chậm, càng cao càng mạnh
+    const t = stats.t; DT_.gio = Math.sin(t / 520) * Math.min(.45, DT_.cao / 140 * .45) * .35; // gió đổi chiều chậm, càng cao càng mạnh; chỉ còn 35% vì đèn thả dày, gió mạnh thì dồn hết đèn vào một mép
     for (const o of DT_.den) {
       o.ox = o.x; o.oy = o.y; if (o.roi) { o.vy = Math.min(4, o.vy + .12); o.y += o.vy; continue; } o.y += o.vy; o.x = clamp(o.x + DT_.gio * o.nhe + Math.sin(t / 50 + o.pha) * .06, 8, VW - 26);
-      if (o.chay) { o.k -= 1 / (o.vang ? 480 : 240); if (o.k <= 0) { o.k = 0; o.roi = 1; o.vy = 0; } } // đèn cháy hết thì rơi
+      if (o.chay) { o.k -= 1 / (o.vang ? 480 : 240); if (o.k <= 0) { o.k = 0; o.roi = 1; o.vy = 0; } } // đèn cháy 4 giây, đèn vàng 8 giây; cháy hết thì rơi
     }
-    const R = [BEN_DT, ...DT_.den]; buocTro(P, inp, R, 0, [0, VW]);
-    const b = P.st !== 'air' && P.tren; if (b && b !== BEN_DT && !b.chay) { b.chay = 1; if (b.vang) { DT_.vang++; troXu(3, b.x + 24, b.y - 18); AU.power(); } }
+    nayDT([BEN_DT, ...DT_.den], (inp.r ? 1 : 0) - (inp.l ? 1 : 0));
     if (!TRO.het) { const m = Math.max(0, Math.floor((BEN_DT.y - P.y - PH) / M_DT)); if (m > DT_.cao) { const cu = Math.floor(DT_.cao / 10); DT_.cao = m; const moi = Math.floor(m / 10) - cu; if (moi > 0) troXu(moi, P.x + 22, P.y - 10); } }
     const muc = P.y - 170; if (muc < DT_.cam) DT_.cam += (muc - DT_.cam) * .1; thaDT(); DT_.den = DT_.den.filter(o => o.y < DT_.cam + VH + 60);
     if (!TRO.het && (P.y > DT_.cam + VH + 10 || P.y + PH > SONG_DT + 2 && P.st === 'air')) { DT_.rua = { x: P.x + 7, y: Math.min(P.y + PH, DT_.cam + VH - 4) }; AU.splat(); hetDT(); } // rơi xuống sông
@@ -5685,7 +5893,6 @@ TG.troi = {
     const cam = Math.round(DT_.cam); g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(nenDT(), 0, 0); const s = saoDT(), o = ((Math.round(-cam * .15) % 720) + 720) % 720; g.drawImage(s, 0, o - 720); g.drawImage(s, 0, o);
     if (cam > -40 - VH) g.drawImage(benDT(), 0, 200 - cam); // làng, sông, bến
     for (const d of DT_.den) if (d.y - cam > -60 && d.y - cam < VH + 40) veDT(d, cam);
-    const b = P.st !== 'air' && P.tren; if (b && b.chay && !b.roi) luaDT(b, cam);
     if (!TRO.het || !DT_.rua) { veHat(0, cam); veNguoi(0, cam); } else { const r = DT_.rua; for (let i = 0; i < 18; i++) { const a = Math.PI * (1.05 + i / 18 * .9), d = 10 + h2(i, 3) * 16 + Math.min(10, TRO.het.n / 3); px(g, i & 1 ? '#ffffff' : '#a8c8ff', Math.round(r.x + Math.cos(a) * d), Math.round(r.y - cam + Math.sin(a) * d * .8), 2, 2); } } // bọt nước
     veChu(0, cam); vignette();
   },
@@ -6032,7 +6239,8 @@ function update() {
   tenSync();
   tick++; if (menu === 'ngay') ngayGiu(); const pad = pollPad(); menuT++; if (tick % 60 === 0 && (menu === 'ngay' || menu === 'xong' || menu === 'board')) ngayDau();
   if (fade > 0) fade--;
-  if (mode === 'title') { weather(0); rigIdle(); return; }
+  if (NCD.bus && mode !== 'title') ncdTat(); // rời màn hình chính thì nhạc chủ đề tắt dần
+  if (mode === 'title') { weather(0); rigIdle(); ncdBuoc(); return; }
   if (mode !== 'play') return;
   if (intro > 0) { intro--; filmStep(); if (!intro) { fade = 30; AU.hush(0); scCut(.5); film.art.clear(); } return; }
   const any = k => [...down, ...tap].some(c => MAP[c] === k) || touch[k] || !!pad[k];
