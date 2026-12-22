@@ -12,6 +12,10 @@
 <meta property="og:image:width" content="1440">
 <meta property="og:image:height" content="756">
 <meta name="twitter:card" content="summary_large_image">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icon-512.png">
+<meta name="apple-mobile-web-app-title" content="Thắp Trăng">
 <meta name="author" content="Phùng Quang Tú">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <style>
@@ -3866,7 +3870,7 @@ function mInvite(x, y, w, n, it, rh, flat) { // điện thoại. flat: màn hìn
 }
 
 /* ---- Giới thiệu ---- */
-const VER = '/*NGAY*/19/12/2026', STORY = 'Đêm Trung Thu, trăng bỗng tắt. Một đứa trẻ xách đèn leo lên tận cung trăng để thắp lại.'; // ngày do tools/build.js tự điền
+const VER = '/*NGAY*/22/12/2026', STORY = 'Đêm Trung Thu, trăng bỗng tắt. Một đứa trẻ xách đèn leo lên tận cung trăng để thắp lại.'; // ngày do tools/build.js tự điền
 const verText = () => { const [d, m, y] = VER.replace(/^\/\*NGAY\*\//, '').split('/'); return en() ? `${+d} ${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][m - 1]} ${y}` : `${d}/${m}/${y}`; };
 const ABOUT = () => [['Tác giả', CREDIT], ['Cảm hứng', 'Jump King và sự tích chú Cuội'], ['Phiên bản', verText()], ['Trang game', 'quangtu0207.itch.io/thap-trang']], menuGioi = () => [['OK', () => goBack()]];
 const hairline = (x, y, w) => px(g, '#5b4188', Math.round(x), y, Math.round(w), 1);
